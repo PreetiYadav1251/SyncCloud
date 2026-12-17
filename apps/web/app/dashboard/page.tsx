@@ -1,137 +1,3 @@
-
-// import Link from "next/link";
-// import Sidebar from "../components/Sidebar";
-// import styles from "./page.module.css";
-
-// const stats = [
-//   {
-//     title: "Connected Accounts",
-//     value: "—",
-//     icon: "☁",
-//     color: "#1769e0",
-//   },
-//   {
-//     title: "Active Migrations",
-//     value: "—",
-//     icon: "⇄",
-//     color: "#8b5cf6",
-//   },
-//   {
-//     title: "Completed Migrations",
-//     value: "—",
-//     icon: "✓",
-//     color: "#16a34a",
-//   },
-//   {
-//     title: "Failed Migrations",
-//     value: "—",
-//     icon: "!",
-//     color: "#dc2626",
-//   },
-// ];
-
-// export default function DashboardPage() {
-//   return (
-//     <div className={styles.layout}>
-
-//       <Sidebar />
-
-//       <main className={styles.main}>
-
-//         <header className={styles.header}>
-//           <h2>Dashboard</h2>
-//         </header>
-
-//         <section className={styles.welcome}>
-//           <h1>Welcome to SyncCloud</h1>
-//           <p>
-//             Manage your cloud accounts and migrations
-//             from one place.
-//           </p>
-//         </section>
-
-//         <section className={styles.statsGrid}>
-//           {stats.map((stat) => (
-//             <div
-//               key={stat.title}
-//               className={styles.statCard}
-//             >
-//               <span
-//                 className={styles.statIcon}
-//                 style={{ color: stat.color }}
-//                 aria-hidden="true"
-//               >
-//                 {stat.icon}
-//               </span>
-
-//               <h2>{stat.value}</h2>
-//               <p>{stat.title}</p>
-//             </div>
-//           ))}
-//         </section>
-
-//         <section className={styles.quickActions}>
-//           <h2>Quick Actions</h2>
-
-//           <div className={styles.actionGrid}>
-
-//             <Link
-//               href="/cloud-accounts"
-//               className={styles.actionCard}
-//             >
-//               <span aria-hidden="true">☁</span>
-//               <h3>Connect Cloud Account</h3>
-//               <p>Connect and manage your cloud storage.</p>
-//             </Link>
-
-//             <Link
-//               href="/migration"
-//               className={styles.actionCard}
-//             >
-//               <span aria-hidden="true">⇄</span>
-//               <h3>Start Migration</h3>
-//               <p>Transfer files between cloud accounts.</p>
-//             </Link>
-
-//             <Link
-//               href="/migration-history"
-//               className={styles.actionCard}
-//             >
-//               <span aria-hidden="true">◷</span>
-//               <h3>Migration History</h3>
-//               <p>Track and review previous migrations.</p>
-//             </Link>
-
-//           </div>
-//         </section>
-
-//         <section className={styles.recent}>
-//           <div className={styles.sectionHeader}>
-//             <h2>Recent Migrations</h2>
-
-//             <Link href="/migration-history">
-//               View All →
-//             </Link>
-//           </div>
-
-//           <div className={styles.emptyState}>
-//             <span aria-hidden="true">📁</span>
-//             <h3>Migration activity</h3>
-//             <p>
-//               Your migration information will appear here
-//               once the backend is connected.
-//             </p>
-//           </div>
-//         </section>
-
-//       </main>
-//     </div>
-//   );
-// }
-
-
-
-
 "use client";
 
 import { useEffect, useState } from "react";
@@ -276,7 +142,7 @@ export default function DashboardPage() {
     const newHistory = folderHistory.slice(0, index + 1);
 
     setFolderHistory(newHistory);
-    setCurrentFolder(newHistory[newHistory.length - 1].id);
+    setCurrentFolder(newHistory[newHistory.length - 1]?.id ?? null);
   }
 
   return (
@@ -285,64 +151,88 @@ export default function DashboardPage() {
 
       <main className={styles.main}>
         <header className={styles.header}>
-          <h2>Dashboard</h2>
+          <div>
+            <h1>Dashboard</h1>
+            <p>Manage your cloud storage and migrations.</p>
+          </div>
+          <Link href="/migration" className={styles.primaryButton}>
+            + New Migration
+          </Link>
         </header>
 
         <section className={styles.welcome}>
-          <h1>Welcome to SyncCloud</h1>
-          <p>
-            Manage your cloud accounts and migrations from one place.
-          </p>
+          <div>
+            <h2>Welcome to SyncCloud</h2>
+            <p>Your clouds. One place. Connect, browse and migrate your data.</p>
+          </div>
+          <Link href="/cloud-accounts" className={styles.welcomeLink}>
+            Manage cloud accounts →
+          </Link>
         </section>
 
-        <section className={styles.statsGrid}>
-          {stats.map((stat) => (
-            <div key={stat.title} className={styles.statCard}>
-              <span
-                className={styles.statIcon}
-                style={{ color: stat.color }}
-                aria-hidden="true"
-              >
-                {stat.icon}
-              </span>
-
-              <h2>{stat.value}</h2>
-              <p>{stat.title}</p>
-            </div>
-          ))}
+        <section aria-label="Migration overview">
+          <div className={styles.sectionHeader}>
+            <h2>Overview</h2>
+            <span className={styles.muted}>Preview counts · live totals pending</span>
+          </div>
+          <div className={styles.statsGrid}>
+            {stats.map((stat) => (
+              <div key={stat.title} className={styles.statCard}>
+                <span
+                  className={styles.statIcon}
+                  style={{ color: stat.color, backgroundColor: stat.color + "14" }}
+                  aria-hidden="true"
+                >
+                  {stat.icon}
+                </span>
+                <h3>{stat.value}</h3>
+                <p>{stat.title}</p>
+              </div>
+            ))}
+          </div>
         </section>
 
         <section className={styles.quickActions}>
           <h2>Quick Actions</h2>
-
           <div className={styles.actionGrid}>
             <Link href="/cloud-accounts" className={styles.actionCard}>
               <span aria-hidden="true">☁</span>
-              <h3>Connect Cloud Account</h3>
-              <p>Connect and manage your cloud storage.</p>
+              <div>
+                <h3>Connect Cloud Account</h3>
+                <p>Connect and manage your cloud storage.</p>
+              </div>
+              <span className={styles.actionArrow} aria-hidden="true">→</span>
             </Link>
 
             <Link href="/migration" className={styles.actionCard}>
               <span aria-hidden="true">⇄</span>
-              <h3>Start Migration</h3>
-              <p>Transfer files between cloud accounts.</p>
+              <div>
+                <h3>Start Migration</h3>
+                <p>Transfer files between cloud accounts.</p>
+              </div>
+              <span className={styles.actionArrow} aria-hidden="true">→</span>
             </Link>
 
             <Link href="/migration-history" className={styles.actionCard}>
               <span aria-hidden="true">◷</span>
-              <h3>Migration History</h3>
-              <p>Track and review previous migrations.</p>
+              <div>
+                <h3>Migration History</h3>
+                <p>Track and review previous migrations.</p>
+              </div>
+              <span className={styles.actionArrow} aria-hidden="true">→</span>
             </Link>
           </div>
         </section>
 
-        {/* Google Drive Files */}
-        <section className={styles.recent}>
+        <section className={styles.recent} aria-busy={loading}>
           <div className={styles.sectionHeader}>
-            <h2>Google Drive Files</h2>
-
+            <div>
+              <h2>Google Drive Files</h2>
+              <p className={styles.sectionDescription}>Browse your configured Google Drive account.</p>
+            </div>
             <button
               type="button"
+              className={styles.secondaryButton}
               onClick={fetchDriveFiles}
               disabled={loading}
             >
@@ -350,127 +240,119 @@ export default function DashboardPage() {
             </button>
           </div>
 
-          <div style={{ marginBottom: "16px" }}>
-            {folderHistory.map((folder, index) => (
-              <span key={`${folder.id}-${index}`}>
-                {index > 0 && " / "}
-
-                <button
-                  type="button"
-                  onClick={() => navigateToFolder(index)}
-                  style={{
-                    background: "none",
-                    border: "none",
-                    cursor: "pointer",
-                    color: "#1769e0",
-                    fontWeight: 600,
-                  }}
-                >
-                  {folder.name}
-                </button>
-              </span>
-            ))}
+          <div className={styles.fileToolbar}>
+            <nav className={styles.breadcrumbs} aria-label="Current folder">
+              {folderHistory.map((folder, index) => (
+                <span className={styles.crumb} key={`${folder.id}-${index}`}>
+                  {index > 0 && <span aria-hidden="true">/</span>}
+                  <button
+                    type="button"
+                    className={styles.crumbButton}
+                    onClick={() => navigateToFolder(index)}
+                    aria-current={index === folderHistory.length - 1 ? "location" : undefined}
+                  >
+                    {folder.name}
+                  </button>
+                </span>
+              ))}
+            </nav>
+            {!loading && !error && (
+              <span className={styles.muted}>{visibleFiles.length} items</span>
+            )}
           </div>
 
           {loading && (
-            <div className={styles.emptyState}>
+            <div className={styles.emptyState} role="status">
+              <span className={styles.spinner} aria-hidden="true" />
               <p>Loading your Google Drive files...</p>
             </div>
           )}
 
           {!loading && error && (
-            <div className={styles.emptyState}>
+            <div className={styles.emptyState} role="alert">
+              <span className={styles.errorIcon} aria-hidden="true">!</span>
               <h3>Unable to load Google Drive files</h3>
               <p>{error}</p>
-              <button type="button" onClick={fetchDriveFiles}>
+              <button type="button" className={styles.secondaryButton} onClick={fetchDriveFiles}>
                 Try Again
               </button>
             </div>
           )}
 
           {!loading && !error && (
-            <>
-              <p style={{ marginBottom: "12px" }}>
-                {visibleFiles.length} items
-              </p>
-
-              {visibleFiles.length === 0 ? (
-                <div className={styles.emptyState}>
-                  <span aria-hidden="true">📁</span>
-                  <h3>This folder is empty</h3>
-                  <p>No files or folders were found here.</p>
-                </div>
-              ) : (
-                <div style={{ overflowX: "auto" }}>
-                  <table
-                    style={{
-                      width: "100%",
-                      borderCollapse: "collapse",
-                      textAlign: "left",
-                    }}
-                  >
-                    <thead>
-                      <tr>
-                        <th style={{ padding: "12px" }}>Name</th>
-                        <th style={{ padding: "12px" }}>Type</th>
-                        <th style={{ padding: "12px" }}>Size</th>
-                        <th style={{ padding: "12px" }}>Action</th>
-                      </tr>
-                    </thead>
-
-                    <tbody>
-                      {visibleFiles.map((file) => (
-                        <tr key={file.id}>
-                          <td style={{ padding: "12px" }}>
-                            <span style={{ marginRight: "10px" }}>
-                              {getFileIcon(file)}
-                            </span>
-
+            visibleFiles.length === 0 ? (
+              <div className={styles.emptyState}>
+                <span className={styles.emptyIcon} aria-hidden="true">📁</span>
+                <h3>This folder is empty</h3>
+                <p>No files or folders were found here.</p>
+              </div>
+            ) : (
+              <div className={styles.tableWrapper}>
+                <table className={styles.fileTable} aria-label="Google Drive files">
+                  <thead>
+                    <tr>
+                      <th scope="col">Name</th>
+                      <th scope="col">Type</th>
+                      <th scope="col">Size</th>
+                      <th scope="col">Action</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {visibleFiles.map((file) => (
+                      <tr key={file.id}>
+                        <td>
+                          <div className={styles.fileName}>
+                            <span className={styles.fileIcon} aria-hidden="true">{getFileIcon(file)}</span>
                             {file.is_folder ? (
                               <button
                                 type="button"
+                                className={styles.folderButton}
                                 onClick={() => openFolder(file)}
-                                style={{
-                                  background: "none",
-                                  border: "none",
-                                  cursor: "pointer",
-                                  fontWeight: 600,
-                                }}
                               >
                                 {file.file_name}
                               </button>
                             ) : (
-                              file.file_name
+                              <span>{file.file_name}</span>
                             )}
-                          </td>
-
-                          <td style={{ padding: "12px" }}>
-                            {file.is_folder ? "Folder" : file.mime_type}
-                          </td>
-
-                          <td style={{ padding: "12px" }}>
-                            {file.is_folder ? "—" : formatFileSize(file.file_size)}
-                          </td>
-
-                          <td style={{ padding: "12px" }}>
-                            {!file.is_folder && file.web_url && (
-                              <a
-                                href={file.web_url}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                              >
-                                Open
-                              </a>
-                            )}
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              )}
-            </>
+                          </div>
+                        </td>
+                        <td className={styles.fileType}>{file.is_folder ? "Folder" : file.mime_type}</td>
+                        <td className={styles.fileSize}>{file.is_folder ? "—" : formatFileSize(file.file_size)}</td>
+                        <td>
+                          {!file.is_folder && file.web_url && (
+                            <a
+                              className={styles.openLink}
+                              href={file.web_url}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              aria-label={`Open ${file.file_name} in a new tab`}
+                            >
+                              Open ↗
+                            </a>
+                          )}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )
           )}
+        </section>
+
+        <section className={styles.recent}>
+          <div className={styles.sectionHeader}>
+            <div>
+              <h2>Recent Migrations</h2>
+              <p className={styles.sectionDescription}>Keep track of your migration activity.</p>
+            </div>
+            <Link href="/migration-history" className={styles.textLink}>View All →</Link>
+          </div>
+          <div className={styles.emptyState}>
+            <span className={styles.emptyIcon} aria-hidden="true">⇄</span>
+            <h3>Live migration activity is not connected yet</h3>
+            <p>Migration records will appear here when the history API is integrated.</p>
+          </div>
         </section>
       </main>
     </div>
