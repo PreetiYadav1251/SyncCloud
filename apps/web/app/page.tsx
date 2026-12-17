@@ -99,6 +99,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import styles from "./page.module.css";
 
 export default function Home() {
@@ -146,9 +147,14 @@ useEffect(() => {
         </div>
 
         <div className={styles.navActions}>
-          <button className={styles.loginButton}>Log in</button>
-          <button className={styles.signupButton}>Get Started</button>
-        </div>
+          <Link href="/login" className={styles.loginButton}>
+          Log in
+          </Link>
+
+          <Link href="/register" className={styles.primaryButton}>
+            Register →
+          </Link>
+          </div>
       </nav>
 
       <section className={styles.hero}>

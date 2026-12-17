@@ -139,7 +139,7 @@
 }
 
 .inputGroup input::placeholder {
-  color: #a0aabd;
+  color: #ffffff;
 }
 
 .inputGroup input:focus {
@@ -149,7 +149,7 @@
 
 .passwordHint {
   margin: 6px 0 0;
-  color: #8a96a8;
+  color: #000000;
   font-size: 11px;
 }
 

@@ -1,311 +1,130 @@
-"use client";
 
 import Link from "next/link";
+import Sidebar from "../components/Sidebar";
+import styles from "./page.module.css";
+
+const stats = [
+  {
+    title: "Connected Accounts",
+    value: "—",
+    icon: "☁",
+    color: "#1769e0",
+  },
+  {
+    title: "Active Migrations",
+    value: "—",
+    icon: "⇄",
+    color: "#8b5cf6",
+  },
+  {
+    title: "Completed Migrations",
+    value: "—",
+    icon: "✓",
+    color: "#16a34a",
+  },
+  {
+    title: "Failed Migrations",
+    value: "—",
+    icon: "!",
+    color: "#dc2626",
+  },
+];
 
 export default function DashboardPage() {
   return (
-    <main className="dashboard">
-      <header className="dashboard-header">
-        <div>
-          <h1>SyncCloud</h1>
-          <p>Universal AI Cloud Migration Platform</p>
-        </div>
+    <div className={styles.layout}>
 
-        <Link href="/login" className="logout-btn">
-          Logout
-        </Link>
-      </header>
+      <Sidebar />
 
-      <section className="welcome-section">
-        <h2>Welcome to SyncCloud 👋</h2>
-        <p>
-          Manage your cloud accounts, migrations, resources and migration
-          history from one place.
-        </p>
-      </section>
+      <main className={styles.main}>
 
-      <section className="stats-grid">
-        <div className="stat-card">
-          <span className="stat-icon">☁️</span>
-          <h3>Cloud Accounts</h3>
-          <p className="stat-number">0</p>
-          <span className="stat-label">Connected Accounts</span>
-        </div>
+        <header className={styles.header}>
+          <h2>Dashboard</h2>
+        </header>
 
-        <div className="stat-card">
-          <span className="stat-icon">🔄</span>
-          <h3>Active Migrations</h3>
-          <p className="stat-number">0</p>
-          <span className="stat-label">Currently Running</span>
-        </div>
-
-        <div className="stat-card">
-          <span className="stat-icon">✅</span>
-          <h3>Completed</h3>
-          <p className="stat-number">0</p>
-          <span className="stat-label">Successful Migrations</span>
-        </div>
-
-        <div className="stat-card">
-          <span className="stat-icon">⚠️</span>
-          <h3>Attention</h3>
-          <p className="stat-number">0</p>
-          <span className="stat-label">Requires Attention</span>
-        </div>
-      </section>
-
-      <section className="quick-actions">
-        <h2>Quick Actions</h2>
-
-        <div className="action-grid">
-          <Link href="/cloud-accounts" className="action-card">
-            <span>☁️</span>
-            <div>
-              <h3>Cloud Accounts</h3>
-              <p>Connect and manage your cloud accounts.</p>
-            </div>
-          </Link>
-
-          <Link href="/migration" className="action-card">
-            <span>🚀</span>
-            <div>
-              <h3>Start Migration</h3>
-              <p>Move your resources between cloud platforms.</p>
-            </div>
-          </Link>
-
-          <Link href="/migration-history" className="action-card">
-            <span>📋</span>
-            <div>
-              <h3>Migration History</h3>
-              <p>View your previous migration activities.</p>
-            </div>
-          </Link>
-        </div>
-      </section>
-
-      <section className="recent-section">
-        <div className="section-heading">
-          <h2>Recent Activity</h2>
-          <span>No recent activity</span>
-        </div>
-
-        <div className="empty-state">
-          <div>📊</div>
-          <h3>No migrations yet</h3>
+        <section className={styles.welcome}>
+          <h1>Welcome to SyncCloud</h1>
           <p>
-            Connect a cloud account and start your first migration to see
-            activity here.
+            Manage your cloud accounts and migrations
+            from one place.
           </p>
-        </div>
-      </section>
+        </section>
 
-      <style jsx>{`
-        .dashboard {
-          min-height: 100vh;
-          background: #f5f8fc;
-          color: #172033;
-          padding: 0 50px 50px;
-          font-family: Arial, sans-serif;
-        }
+        <section className={styles.statsGrid}>
+          {stats.map((stat) => (
+            <div
+              key={stat.title}
+              className={styles.statCard}
+            >
+              <span
+                className={styles.statIcon}
+                style={{ color: stat.color }}
+                aria-hidden="true"
+              >
+                {stat.icon}
+              </span>
 
-        .dashboard-header {
-          min-height: 80px;
-          display: flex;
-          justify-content: space-between;
-          align-items: center;
-          border-bottom: 1px solid #e1e7ef;
-          background: white;
-          margin: 0 -50px;
-          padding: 0 50px;
-        }
+              <h2>{stat.value}</h2>
+              <p>{stat.title}</p>
+            </div>
+          ))}
+        </section>
 
-        .dashboard-header h1 {
-          margin: 0;
-          font-size: 26px;
-          color: #1769e0;
-        }
+        <section className={styles.quickActions}>
+          <h2>Quick Actions</h2>
 
-        .dashboard-header p {
-          margin: 4px 0 0;
-          color: #687386;
-          font-size: 13px;
-        }
+          <div className={styles.actionGrid}>
 
-        .logout-btn {
-          text-decoration: none;
-          color: #1769e0;
-          border: 1px solid #1769e0;
-          padding: 9px 18px;
-          border-radius: 7px;
-          font-size: 14px;
-          font-weight: 600;
-        }
+            <Link
+              href="/cloud-accounts"
+              className={styles.actionCard}
+            >
+              <span aria-hidden="true">☁</span>
+              <h3>Connect Cloud Account</h3>
+              <p>Connect and manage your cloud storage.</p>
+            </Link>
 
-        .logout-btn:hover {
-          background: #1769e0;
-          color: white;
-        }
+            <Link
+              href="/migration"
+              className={styles.actionCard}
+            >
+              <span aria-hidden="true">⇄</span>
+              <h3>Start Migration</h3>
+              <p>Transfer files between cloud accounts.</p>
+            </Link>
 
-        .welcome-section {
-          padding: 42px 0 28px;
-        }
+            <Link
+              href="/migration-history"
+              className={styles.actionCard}
+            >
+              <span aria-hidden="true">◷</span>
+              <h3>Migration History</h3>
+              <p>Track and review previous migrations.</p>
+            </Link>
 
-        .welcome-section h2 {
-          margin: 0 0 8px;
-          font-size: 30px;
-        }
+          </div>
+        </section>
 
-        .welcome-section p {
-          margin: 0;
-          color: #687386;
-          font-size: 15px;
-        }
+        <section className={styles.recent}>
+          <div className={styles.sectionHeader}>
+            <h2>Recent Migrations</h2>
 
-        .stats-grid {
-          display: grid;
-          grid-template-columns: repeat(4, 1fr);
-          gap: 20px;
-        }
+            <Link href="/migration-history">
+              View All →
+            </Link>
+          </div>
 
-        .stat-card {
-          background: white;
-          border: 1px solid #e2e8f0;
-          border-radius: 12px;
-          padding: 22px;
-          box-shadow: 0 3px 12px rgba(20, 50, 90, 0.05);
-        }
+          <div className={styles.emptyState}>
+            <span aria-hidden="true">📁</span>
+            <h3>Migration activity</h3>
+            <p>
+              Your migration information will appear here
+              once the backend is connected.
+            </p>
+          </div>
+        </section>
 
-        .stat-icon {
-          font-size: 25px;
-        }
-
-        .stat-card h3 {
-          margin: 15px 0 5px;
-          font-size: 15px;
-        }
-
-        .stat-number {
-          margin: 0;
-          font-size: 30px;
-          font-weight: 700;
-          color: #1769e0;
-        }
-
-        .stat-label {
-          color: #8993a3;
-          font-size: 12px;
-        }
-
-        .quick-actions,
-        .recent-section {
-          margin-top: 35px;
-        }
-
-        .quick-actions h2,
-        .recent-section h2 {
-          font-size: 20px;
-          margin-bottom: 18px;
-        }
-
-        .action-grid {
-          display: grid;
-          grid-template-columns: repeat(3, 1fr);
-          gap: 20px;
-        }
-
-        .action-card {
-          background: white;
-          border: 1px solid #e2e8f0;
-          border-radius: 12px;
-          padding: 22px;
-          display: flex;
-          gap: 16px;
-          align-items: center;
-          text-decoration: none;
-          color: #172033;
-          transition: 0.2s;
-        }
-
-        .action-card:hover {
-          transform: translateY(-3px);
-          border-color: #1769e0;
-          box-shadow: 0 6px 18px rgba(20, 50, 90, 0.08);
-        }
-
-        .action-card > span {
-          font-size: 30px;
-        }
-
-        .action-card h3 {
-          margin: 0 0 5px;
-          font-size: 16px;
-        }
-
-        .action-card p {
-          margin: 0;
-          color: #687386;
-          font-size: 13px;
-        }
-
-        .section-heading {
-          display: flex;
-          justify-content: space-between;
-          align-items: center;
-        }
-
-        .section-heading span {
-          color: #8993a3;
-          font-size: 13px;
-        }
-
-        .empty-state {
-          background: white;
-          border: 1px dashed #ccd5e2;
-          border-radius: 12px;
-          text-align: center;
-          padding: 45px 20px;
-        }
-
-        .empty-state div {
-          font-size: 35px;
-        }
-
-        .empty-state h3 {
-          margin: 12px 0 6px;
-        }
-
-        .empty-state p {
-          margin: 0;
-          color: #687386;
-          font-size: 14px;
-        }
-
-        @media (max-width: 900px) {
-          .stats-grid {
-            grid-template-columns: repeat(2, 1fr);
-          }
-
-          .action-grid {
-            grid-template-columns: 1fr;
-          }
-        }
-
-        @media (max-width: 600px) {
-          .dashboard {
-            padding: 0 20px 30px;
-          }
-
-          .dashboard-header {
-            margin: 0 -20px;
-            padding: 0 20px;
-          }
-
-          .stats-grid {
-            grid-template-columns: 1fr;
-          }
-        }
-      `}</style>
-    </main>
+      </main>
+    </div>
   );
 }

@@ -1,123 +1,78 @@
+
 .page {
   min-height: 100vh;
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  background: #f8fbff;
-  color: #172033;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, #f8fbff, #e8f1ff);
+  padding: 30px 20px;
+  font-family: Arial, sans-serif;
+  color: #182238;
 }
 
-/* -------------------------------- */
-/* BRAND SECTION */
-/* -------------------------------- */
+.container {
+  width: 100%;
+  max-width: 440px;
+}
 
-.brandSection {
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  padding: 45px 8%;
-  background: #1769e0;
-  color: white;
+.brand {
+  text-align: center;
+  margin-bottom: 30px;
 }
 
 .logo {
   display: inline-flex;
+  flex-direction: column;
   align-items: center;
-  gap: 10px;
-  width: fit-content;
-  color: white;
-  text-decoration: none;
-  font-size: 23px;
+  gap: 12px;
+  color: #1769e0;
+  font-size: 30px;
   font-weight: 700;
+  text-decoration: none;
 }
 
 .logoIcon {
-  width: 40px;
-  height: 40px;
+  height: 60px;
+  width: 60px;
   display: flex;
-  align-items: center;
   justify-content: center;
-  border-radius: 11px;
-  background: white;
-  color: #1769e0;
-  font-size: 23px;
-}
-
-.brandContent {
-  max-width: 500px;
-  margin: auto 0;
-  padding-bottom: 80px;
-}
-
-.badge {
-  display: inline-block;
-  margin-bottom: 22px;
-  padding: 8px 15px;
-  border-radius: 30px;
-  background: rgba(255, 255, 255, 0.15);
-  font-size: 13px;
-  font-weight: 600;
-}
-
-.brandContent h1 {
-  margin: 0;
-  font-size: 52px;
-  line-height: 1.1;
-  letter-spacing: -1.5px;
-}
-
-.brandContent h1 span {
-  display: block;
-  color: #dcecff;
-}
-
-.brandContent p:last-child {
-  max-width: 450px;
-  margin-top: 25px;
-  color: #dcecff;
-  font-size: 17px;
-  line-height: 1.7;
-}
-
-/* -------------------------------- */
-/* FORM SECTION */
-/* -------------------------------- */
-
-.formSection {
-  display: flex;
   align-items: center;
-  justify-content: center;
-  padding: 50px 7%;
+  background: #1769e0;
+  color: white;
+  border-radius: 16px;
+  font-size: 34px;
+  box-shadow: 0 8px 20px #1769e033;
 }
 
-.formCard {
-  width: 100%;
-  max-width: 430px;
-  padding: 42px;
-  background: white;
-  border: 1px solid #e1eaf5;
-  border-radius: 20px;
-  box-shadow: 0 25px 60px rgba(35, 80, 140, 0.1);
-}
-
-.formHeader {
-  margin-bottom: 30px;
-}
-
-.formHeader h2 {
-  margin: 0;
-  font-size: 30px;
-  letter-spacing: -0.5px;
-}
-
-.formHeader p {
-  margin: 9px 0 0;
-  color: #748094;
+.brand p {
+  color: #687386;
   font-size: 14px;
+  margin-top: 10px;
 }
 
-/* -------------------------------- */
-/* INPUTS */
-/* -------------------------------- */
+.card {
+  background: white;
+  padding: 32px;
+  border: 1px solid #e2e8f0;
+  border-radius: 18px;
+  box-shadow: 0 12px 40px rgba(23, 105, 224, 0.08);
+}
+
+.heading {
+  margin-bottom: 28px;
+}
+
+.heading h1 {
+  font-size: 27px;
+  font-weight: 700;
+  margin-bottom: 8px;
+}
+
+.heading p {
+  color: #687386;
+  font-size: 14px;
+  line-height: 1.5;
+}
 
 .inputGroup {
   margin-bottom: 22px;
@@ -125,146 +80,109 @@
 
 .inputGroup label {
   display: block;
-  margin-bottom: 8px;
-  color: #344054;
   font-size: 14px;
   font-weight: 600;
+  margin-bottom: 8px;
 }
 
 .inputGroup input {
   width: 100%;
-  box-sizing: border-box;
   padding: 13px 14px;
-  border: 1px solid #d7e2f0;
-  border-radius: 9px;
-  outline: none;
-  background: white;
-  color: #172033;
   font-size: 14px;
-  transition: border-color 0.2s, box-shadow 0.2s;
-}
-
-.inputGroup input::placeholder {
-  color: #a0aabd;
+  background: white;
+  color: #182238;
+  border: 1px solid #d5dce5;
+  border-radius: 8px;
+  outline: none;
+  transition: 0.2s;
 }
 
 .inputGroup input:focus {
   border-color: #1769e0;
-  box-shadow: 0 0 0 3px rgba(23, 105, 224, 0.1);
+  box-shadow: 0 0 0 3px #1769e019;
 }
 
-.passwordLabel {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
+.passwordWrapper {
+  position: relative;
 }
 
-.passwordLabel label {
-  margin-bottom: 8px;
+.passwordWrapper input {
+  padding-right: 65px;
 }
 
-.passwordLabel a {
-  margin-bottom: 8px;
+.passwordToggle {
+  position: absolute;
+  right: 13px;
+  top: 50%;
+  transform: translateY(-50%);
+  border: none;
+  background: transparent;
   color: #1769e0;
-  text-decoration: none;
   font-size: 12px;
   font-weight: 600;
+  cursor: pointer;
 }
-
-/* -------------------------------- */
-/* BUTTON */
-/* -------------------------------- */
 
 .loginButton {
   width: 100%;
   padding: 14px;
   border: none;
-  border-radius: 9px;
+  border-radius: 8px;
   background: #1769e0;
   color: white;
-  cursor: pointer;
   font-size: 15px;
   font-weight: 600;
-  transition: transform 0.2s, box-shadow 0.2s;
+  cursor: pointer;
+  transition: 0.2s;
 }
 
 .loginButton:hover {
-  transform: translateY(-1px);
-  box-shadow: 0 8px 20px rgba(23, 105, 224, 0.25);
+  background: #0d58c5;
 }
 
-/* -------------------------------- */
-/* DIVIDER */
-/* -------------------------------- */
-
-.divider {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin: 28px 0 22px;
-  color: #a0aabd;
-  font-size: 12px;
+.message {
+  margin-top: 15px;
+  color: #687386;
+  font-size: 13px;
+  text-align: center;
 }
-
-.divider::before,
-.divider::after {
-  content: "";
-  flex: 1;
-  height: 1px;
-  background: #e5ebf3;
-}
-
-/* -------------------------------- */
-/* SIGNUP */
-/* -------------------------------- */
 
 .signupText {
-  margin: 0;
+  margin-top: 25px;
   text-align: center;
-  color: #748094;
+  color: #ffffff;
   font-size: 14px;
 }
 
 .signupText a {
   color: #1769e0;
-  text-decoration: none;
   font-weight: 600;
+  text-decoration: none;
 }
 
-/* -------------------------------- */
-/* RESPONSIVE */
-/* -------------------------------- */
-
-@media (max-width: 850px) {
-  .page {
-    grid-template-columns: 1fr;
-  }
-
-  .brandSection {
-    min-height: 330px;
-    padding: 30px 8%;
-  }
-
-  .brandContent {
-    margin-top: 60px;
-    padding-bottom: 0;
-  }
-
-  .brandContent h1 {
-    font-size: 40px;
-  }
-
-  .formSection {
-    padding: 45px 7%;
-  }
+.signupText a:hover {
+  text-decoration: underline;
 }
 
-@media (max-width: 500px) {
-  .formCard {
-    padding: 30px 24px;
+.backLink {
+  display: block;
+  text-align: center;
+  margin-top: 25px;
+  color: #687386;
+  font-size: 14px;
+  text-decoration: none;
+}
+
+.backLink:hover {
+  color: #1769e0;
+}
+
+@media (max-width: 480px) {
+  .card {
+    padding: 24px;
   }
 
-  .brandContent h1 {
-    font-size: 34px;
+  .heading h1 {
+    font-size: 23px;
   }
 }
