@@ -1,430 +1,18 @@
-# import os
-
-# from dotenv import load_dotenv
-# from fastapi import FastAPI
-# from sqlalchemy import create_engine, text
-# from sqlalchemy.exc import SQLAlchemyError
-
-
-# # Load environment variables
-# load_dotenv()
-
-# DATABASE_URL = os.getenv("DATABASE_URL")
-
-# if not DATABASE_URL:
-#     raise RuntimeError("DATABASE_URL is not set in .env")
-
-
-# # PostgreSQL connection
-# engine = create_engine(
-#     DATABASE_URL,
-#     pool_pre_ping=True,
-# )
-
-
-# # FastAPI application
-# app = FastAPI(
-#     title="SyncCloud API",
-#     description="Cloud-to-cloud file transfer platform",
-#     version="1.0.0",
-# )
-
-
-# @app.get("/")
-# def root():
-#     return {
-#         "app": "SyncCloud",
-#         "status": "running",
-#     }
-
-
-# @app.get("/health")
-# def health():
-#     return {
-#         "status": "healthy",
-#     }
-
-
-# @app.get("/database-test")
-# def database_test():
-
-#     try:
-#         with engine.connect() as connection:
-
-#             result = connection.execute(
-#                 text("SELECT 1")
-#             )
-
-#             value = result.scalar()
-
-#             return {
-#                 "database": "connected",
-#                 "test": value,
-#             }
-
-#     except SQLAlchemyError as e:
-
-#         return {
-#             "database": "connection_failed",
-#             "error": str(e),
-#         }
-
-
-# import os
-# import secrets
-# from urllib.parse import urlencode
-
-# from dotenv import load_dotenv
-# from fastapi import FastAPI, HTTPException, Request
-# from fastapi.responses import RedirectResponse, JSONResponse
-# from sqlalchemy import create_engine, text
-# from sqlalchemy.exc import SQLAlchemyError
-# from starlette.middleware.sessions import SessionMiddleware
-# import httpx
-
-
-# # =========================================================
-# # LOAD ENVIRONMENT VARIABLES
-# # =========================================================
-
-# load_dotenv()
-
-# DATABASE_URL = os.getenv("DATABASE_URL")
-
-# GOOGLE_CLIENT_ID = os.getenv("GOOGLE_CLIENT_ID")
-# GOOGLE_CLIENT_SECRET = os.getenv("GOOGLE_CLIENT_SECRET")
-# GOOGLE_REDIRECT_URI = os.getenv(
-#     "GOOGLE_REDIRECT_URI",
-#     "http://localhost:8000/auth/google/callback",
-# )
-
-# SESSION_SECRET = os.getenv("SESSION_SECRET")
-
-# if not DATABASE_URL:
-#     raise RuntimeError("DATABASE_URL is not set in .env")
-
-# if not GOOGLE_CLIENT_ID:
-#     raise RuntimeError("GOOGLE_CLIENT_ID is not set in .env")
-
-# if not GOOGLE_CLIENT_SECRET:
-#     raise RuntimeError("GOOGLE_CLIENT_SECRET is not set in .env")
-
-# if not SESSION_SECRET:
-#     raise RuntimeError("SESSION_SECRET is not set in .env")
-
-
-# # =========================================================
-# # DATABASE
-# # =========================================================
-
-# engine = create_engine(
-#     DATABASE_URL,
-#     pool_pre_ping=True,
-# )
-
-
-# # =========================================================
-# # FASTAPI APPLICATION
-# # =========================================================
-
-# app = FastAPI(
-#     title="SyncCloud API",
-#     description="Cloud-to-cloud file transfer platform",
-#     version="1.0.0",
-# )
-
-
-# # =========================================================
-# # SESSION MIDDLEWARE
-# # =========================================================
-
-# app.add_middleware(
-#     SessionMiddleware,
-#     secret_key=SESSION_SECRET,
-#     same_site="lax",
-#     https_only=False,
-# )
-
-
-# # =========================================================
-# # GOOGLE OAUTH CONFIGURATION
-# # =========================================================
-
-# GOOGLE_AUTH_URL = "https://accounts.google.com/o/oauth2/v2/auth"
-
-# GOOGLE_TOKEN_URL = "https://oauth2.googleapis.com/token"
-
-# GOOGLE_USERINFO_URL = "https://www.googleapis.com/oauth2/v2/userinfo"
-
-# GOOGLE_DRIVE_SCOPE = (
-#     "https://www.googleapis.com/auth/drive"
-# )
-
-
-# # =========================================================
-# # BASIC ROUTES
-# # =========================================================
-
-# @app.get("/")
-# def root():
-#     return {
-#         "app": "SyncCloud",
-#         "status": "running",
-#     }
-
-
-# @app.get("/health")
-# def health():
-#     return {
-#         "status": "healthy",
-#     }
-
-
-# # =========================================================
-# # DATABASE TEST
-# # =========================================================
-
-# @app.get("/database-test")
-# def database_test():
-
-#     try:
-
-#         with engine.connect() as connection:
-
-#             result = connection.execute(
-#                 text("SELECT 1")
-#             )
-
-#             value = result.scalar()
-
-#             return {
-#                 "database": "connected",
-#                 "test": value,
-#             }
-
-#     except SQLAlchemyError as e:
-
-#         return {
-#             "database": "connection_failed",
-#             "error": str(e),
-#         }
-
-
-# # =========================================================
-# # GOOGLE LOGIN
-# # =========================================================
-
-# @app.get("/auth/google/login")
-# def google_login(request: Request):
-
-#     # Generate CSRF protection state
-#     state = secrets.token_urlsafe(32)
-
-#     request.session["google_oauth_state"] = state
-
-#     params = {
-#         "client_id": GOOGLE_CLIENT_ID,
-#         "redirect_uri": GOOGLE_REDIRECT_URI,
-#         "response_type": "code",
-#         "scope": GOOGLE_DRIVE_SCOPE,
-#         "access_type": "offline",
-#         "prompt": "consent",
-#         "state": state,
-#     }
-
-#     google_url = (
-#         GOOGLE_AUTH_URL
-#         + "?"
-#         + urlencode(params)
-#     )
-
-#     return RedirectResponse(
-#         url=google_url
-#     )
-
-
-# # =========================================================
-# # GOOGLE CALLBACK
-# # =========================================================
-
-# @app.get("/auth/google/callback")
-# async def google_callback(
-#     request: Request,
-#     code: str | None = None,
-#     state: str | None = None,
-#     error: str | None = None,
-# ):
-
-#     # User cancelled authorization
-#     if error:
-#         return JSONResponse(
-#             {
-#                 "success": False,
-#                 "error": error,
-#             },
-#             status_code=400,
-#         )
-
-#     # Missing authorization code
-#     if not code:
-#         raise HTTPException(
-#             status_code=400,
-#             detail="Google authorization code missing",
-#         )
-
-#     # Verify OAuth state
-#     saved_state = request.session.get(
-#         "google_oauth_state"
-#     )
-
-#     if not state or state != saved_state:
-#         raise HTTPException(
-#             status_code=400,
-#             detail="Invalid OAuth state",
-#         )
-
-#     # Remove state after successful verification
-#     request.session.pop(
-#         "google_oauth_state",
-#         None,
-#     )
-
-#     # =====================================================
-#     # EXCHANGE CODE FOR TOKENS
-#     # =====================================================
-
-#     token_data = {
-#         "client_id": GOOGLE_CLIENT_ID,
-#         "client_secret": GOOGLE_CLIENT_SECRET,
-#         "code": code,
-#         "grant_type": "authorization_code",
-#         "redirect_uri": GOOGLE_REDIRECT_URI,
-#     }
-
-#     async with httpx.AsyncClient() as client:
-
-#         token_response = await client.post(
-#             GOOGLE_TOKEN_URL,
-#             data=token_data,
-#         )
-
-#     if token_response.status_code != 200:
-
-#         return JSONResponse(
-#             {
-#                 "success": False,
-#                 "error": "Failed to obtain Google access token",
-#                 "details": token_response.text,
-#             },
-#             status_code=400,
-#         )
-
-#     tokens = token_response.json()
-
-#     access_token = tokens.get(
-#         "access_token"
-#     )
-
-#     refresh_token = tokens.get(
-#         "refresh_token"
-#     )
-
-#     token_type = tokens.get(
-#         "token_type",
-#         "Bearer",
-#     )
-
-#     expires_in = tokens.get(
-#         "expires_in"
-#     )
-
-#     scope = tokens.get(
-#         "scope"
-#     )
-
-#     # =====================================================
-#     # GET GOOGLE ACCOUNT INFORMATION
-#     # =====================================================
-
-#     headers = {
-#         "Authorization": f"Bearer {access_token}"
-#     }
-
-#     async with httpx.AsyncClient() as client:
-
-#         user_response = await client.get(
-#             GOOGLE_USERINFO_URL,
-#             headers=headers,
-#         )
-
-#     if user_response.status_code != 200:
-
-#         return JSONResponse(
-#             {
-#                 "success": False,
-#                 "error": "Unable to retrieve Google account",
-#                 "details": user_response.text,
-#             },
-#             status_code=400,
-#         )
-
-#     google_user = user_response.json()
-
-#     google_email = google_user.get(
-#         "email"
-#     )
-
-#     google_name = google_user.get(
-#         "name"
-#     )
-
-#     google_id = google_user.get(
-#         "id"
-#     )
-
-#     # =====================================================
-#     # TEMPORARY RESPONSE
-#     # =====================================================
-
-#     # For now we return the account information.
-#     #
-#     # In the next step we will:
-#     #
-#     # 1. Create/find the SyncCloud user
-#     # 2. Create cloud_accounts row
-#     # 3. Encrypt the tokens
-#     # 4. Store them in oauth_tokens
-#     # 5. Fetch Google Drive files
-#     #
-#     # Do NOT expose tokens in production responses.
-
-#     return {
-#         "success": True,
-#         "provider": "google_drive",
-#         "account": {
-#             "google_id": google_id,
-#             "email": google_email,
-#             "name": google_name,
-#         },
-#         "token_received": bool(access_token),
-#         "refresh_token_received": bool(refresh_token),
-#         "expires_in": expires_in,
-#         "scope": scope,
-#         "token_type": token_type,
-#         "message": "Google Drive connected successfully",
-#     }
-
 
 import os
 import secrets
-from datetime import datetime, timezone
+
+from datetime import datetime, timezone, timedelta
 from urllib.parse import urlencode
 from uuid import uuid4
 
 import requests
+
 from dotenv import load_dotenv
+
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import RedirectResponse
+
 from sqlalchemy import create_engine, text
 from sqlalchemy.exc import SQLAlchemyError
 
@@ -439,6 +27,7 @@ DATABASE_URL = os.getenv("DATABASE_URL")
 
 GOOGLE_CLIENT_ID = os.getenv("GOOGLE_CLIENT_ID")
 GOOGLE_CLIENT_SECRET = os.getenv("GOOGLE_CLIENT_SECRET")
+
 GOOGLE_REDIRECT_URI = os.getenv(
     "GOOGLE_REDIRECT_URI",
     "http://localhost:8000/auth/google/callback"
@@ -446,7 +35,7 @@ GOOGLE_REDIRECT_URI = os.getenv(
 
 
 # ============================================================
-# VALIDATE ENVIRONMENT
+# VALIDATE ENVIRONMENT VARIABLES
 # ============================================================
 
 if not DATABASE_URL:
@@ -460,23 +49,23 @@ if not GOOGLE_CLIENT_SECRET:
 
 
 # ============================================================
-# DATABASE
+# DATABASE CONNECTION
 # ============================================================
 
 engine = create_engine(
     DATABASE_URL,
-    pool_pre_ping=True,
+    pool_pre_ping=True
 )
 
 
 # ============================================================
-# FASTAPI
+# FASTAPI APPLICATION
 # ============================================================
 
 app = FastAPI(
     title="SyncCloud API",
     description="Cloud-to-cloud file transfer platform",
-    version="1.0.0",
+    version="1.0.0"
 )
 
 
@@ -484,51 +73,59 @@ app = FastAPI(
 # GOOGLE OAUTH SETTINGS
 # ============================================================
 
-GOOGLE_AUTH_URL = "https://accounts.google.com/o/oauth2/v2/auth"
+GOOGLE_AUTH_URL = (
+    "https://accounts.google.com/o/oauth2/v2/auth"
+)
 
-GOOGLE_TOKEN_URL = "https://oauth2.googleapis.com/token"
+GOOGLE_TOKEN_URL = (
+    "https://oauth2.googleapis.com/token"
+)
 
-GOOGLE_USERINFO_URL = "https://www.googleapis.com/oauth2/v2/userinfo"
+GOOGLE_USERINFO_URL = (
+    "https://www.googleapis.com/oauth2/v2/userinfo"
+)
 
-GOOGLE_DRIVE_URL = "https://www.googleapis.com/drive/v3/files"
+GOOGLE_DRIVE_URL = (
+    "https://www.googleapis.com/drive/v3/files"
+)
 
 
-# We need Drive access for SyncCloud.
 GOOGLE_SCOPES = [
     "openid",
     "email",
     "profile",
-    "https://www.googleapis.com/auth/drive",
+    "https://www.googleapis.com/auth/drive"
 ]
 
 
-# Temporary state storage for local development.
-#
-# In production this should be stored in a proper session/cache
-# such as Redis or a database.
+# Temporary OAuth state storage for local development.
+# Use Redis or a database-backed session store in production.
+
 oauth_states = {}
 
 
 # ============================================================
-# ROOT
+# ROOT ENDPOINT
 # ============================================================
 
 @app.get("/")
 def root():
+
     return {
         "app": "SyncCloud",
-        "status": "running",
+        "status": "running"
     }
 
 
 # ============================================================
-# HEALTH
+# HEALTH CHECK
 # ============================================================
 
 @app.get("/health")
 def health():
+
     return {
-        "status": "healthy",
+        "status": "healthy"
     }
 
 
@@ -547,19 +144,17 @@ def database_test():
                 text("SELECT 1")
             )
 
-            value = result.scalar()
-
             return {
                 "database": "connected",
-                "test": value,
+                "test": result.scalar()
             }
 
-    except SQLAlchemyError as e:
+    except SQLAlchemyError:
 
-        return {
-            "database": "connection_failed",
-            "error": str(e),
-        }
+        raise HTTPException(
+            status_code=500,
+            detail="Database connection failed."
+        )
 
 
 # ============================================================
@@ -569,11 +164,10 @@ def database_test():
 @app.get("/auth/google/login")
 def google_login():
 
-    # Generate CSRF protection state
     state = secrets.token_urlsafe(32)
 
     oauth_states[state] = {
-        "created_at": datetime.now(timezone.utc).isoformat()
+        "created_at": datetime.now(timezone.utc)
     }
 
     params = {
@@ -583,16 +177,14 @@ def google_login():
         "scope": " ".join(GOOGLE_SCOPES),
         "access_type": "offline",
         "prompt": "consent",
-        "state": state,
+        "state": state
     }
 
     google_url = (
         f"{GOOGLE_AUTH_URL}?{urlencode(params)}"
     )
 
-    return RedirectResponse(
-        url=google_url
-    )
+    return RedirectResponse(url=google_url)
 
 
 # ============================================================
@@ -603,37 +195,24 @@ def google_login():
 def google_callback(
     code: str | None = None,
     state: str | None = None,
-    error: str | None = None,
+    error: str | None = None
 ):
 
-    # --------------------------------------------------------
-    # GOOGLE RETURNED AN ERROR
-    # --------------------------------------------------------
+    # Handle Google authorization errors.
 
     if error:
 
-        return {
-            "success": False,
-            "error": "Google authorization failed",
-            "details": error,
-        }
-
-
-    # --------------------------------------------------------
-    # CHECK CODE
-    # --------------------------------------------------------
+        raise HTTPException(
+            status_code=400,
+            detail=f"Google authorization failed: {error}"
+        )
 
     if not code:
 
         raise HTTPException(
             status_code=400,
-            detail="Authorization code was not provided by Google."
+            detail="Authorization code was not provided."
         )
-
-
-    # --------------------------------------------------------
-    # CHECK STATE
-    # --------------------------------------------------------
 
     if not state:
 
@@ -642,108 +221,91 @@ def google_callback(
             detail="OAuth state was not provided."
         )
 
+    # Validate OAuth state.
 
-    if state not in oauth_states:
+    state_data = oauth_states.pop(state, None)
+
+    if not state_data:
 
         raise HTTPException(
             status_code=400,
             detail="Invalid or expired OAuth state."
         )
 
+    # Reject old OAuth states.
 
-    # State has now been used.
-    del oauth_states[state]
+    if (
+        datetime.now(timezone.utc) - state_data["created_at"]
+        > timedelta(minutes=10)
+    ):
 
+        raise HTTPException(
+            status_code=400,
+            detail="OAuth state has expired. Please try again."
+        )
 
     # --------------------------------------------------------
     # EXCHANGE AUTHORIZATION CODE FOR TOKENS
     # --------------------------------------------------------
 
-    token_payload = {
-        "code": code,
-        "client_id": GOOGLE_CLIENT_ID,
-        "client_secret": GOOGLE_CLIENT_SECRET,
-        "redirect_uri": GOOGLE_REDIRECT_URI,
-        "grant_type": "authorization_code",
-    }
-
-
     try:
 
         token_response = requests.post(
             GOOGLE_TOKEN_URL,
-            data=token_payload,
-            timeout=30,
+            data={
+                "code": code,
+                "client_id": GOOGLE_CLIENT_ID,
+                "client_secret": GOOGLE_CLIENT_SECRET,
+                "redirect_uri": GOOGLE_REDIRECT_URI,
+                "grant_type": "authorization_code"
+            },
+            timeout=30
         )
 
-    except requests.RequestException as e:
+    except requests.RequestException:
 
-        return {
-            "success": False,
-            "error": "Unable to connect to Google token service",
-            "details": str(e),
-        }
-
+        raise HTTPException(
+            status_code=502,
+            detail="Unable to connect to Google's token service."
+        )
 
     if not token_response.ok:
 
-        return {
-            "success": False,
-            "error": "Unable to exchange Google authorization code",
-            "details": token_response.text,
-        }
-
+        raise HTTPException(
+            status_code=401,
+            detail="Google authorization code exchange failed."
+        )
 
     token_data = token_response.json()
 
-
     access_token = token_data.get("access_token")
     refresh_token = token_data.get("refresh_token")
-    token_type = token_data.get("token_type", "Bearer")
-    expires_in = token_data.get("expires_in")
-    scope = token_data.get("scope")
 
+    token_type = token_data.get(
+        "token_type",
+        "Bearer"
+    )
+
+    expires_in = int(
+        token_data.get("expires_in", 3600)
+    )
+
+    scope = token_data.get("scope")
 
     if not access_token:
 
-        return {
-            "success": False,
-            "error": "Google did not return an access token",
-            "details": token_data,
-        }
+        raise HTTPException(
+            status_code=502,
+            detail="Google did not return an access token."
+        )
 
-
-    # --------------------------------------------------------
-    # CALCULATE TOKEN EXPIRATION
-    # --------------------------------------------------------
-
-    expires_at = None
-
-    if expires_in:
-
-        try:
-
-            expires_at = datetime.now(timezone.utc).replace(
-                microsecond=0
-            )
-
-            from datetime import timedelta
-
-            expires_at = expires_at + timedelta(
-                seconds=int(expires_in)
-            )
-
-        except Exception:
-
-            expires_at = None
-
+    expires_at = (
+        datetime.now(timezone.utc)
+        + timedelta(seconds=expires_in)
+    )
 
     # --------------------------------------------------------
     # GET GOOGLE ACCOUNT INFORMATION
-    #
-    # IMPORTANT:
-    # We MUST send the access token here.
-    # This fixes your current 401 error.
     # --------------------------------------------------------
 
     try:
@@ -753,53 +315,46 @@ def google_callback(
             headers={
                 "Authorization": f"Bearer {access_token}"
             },
-            timeout=30,
+            timeout=30
         )
 
-    except requests.RequestException as e:
+    except requests.RequestException:
 
-        return {
-            "success": False,
-            "error": "Unable to retrieve Google account",
-            "details": str(e),
-        }
-
+        raise HTTPException(
+            status_code=502,
+            detail="Unable to retrieve Google account information."
+        )
 
     if not userinfo_response.ok:
 
-        return {
-            "success": False,
-            "error": "Unable to retrieve Google account",
-            "details": userinfo_response.text,
-        }
-
+        raise HTTPException(
+            status_code=502,
+            detail="Google account information request failed."
+        )
 
     google_user = userinfo_response.json()
-
 
     google_id = google_user.get("id")
     google_email = google_user.get("email")
     google_name = google_user.get("name")
 
-
     if not google_email:
 
-        return {
-            "success": False,
-            "error": "Google account email was not returned",
-            "details": google_user,
-        }
-
+        raise HTTPException(
+            status_code=400,
+            detail="Google account email was not returned."
+        )
 
     # --------------------------------------------------------
-    # SAVE USER IN DATABASE
+    # SAVE USER, CLOUD ACCOUNT AND TOKENS
     # --------------------------------------------------------
 
     try:
 
         with engine.begin() as connection:
 
-            # Look for existing user
+            # SAVE OR UPDATE USER
+
             existing_user = connection.execute(
                 text("""
                     SELECT id
@@ -811,7 +366,6 @@ def google_callback(
                     "email": google_email
                 }
             ).fetchone()
-
 
             if existing_user:
 
@@ -827,7 +381,7 @@ def google_callback(
                     """),
                     {
                         "name": google_name,
-                        "user_id": user_id,
+                        "user_id": user_id
                     }
                 )
 
@@ -855,32 +409,27 @@ def google_callback(
                     {
                         "id": user_id,
                         "name": google_name,
-                        "email": google_email,
+                        "email": google_email
                     }
                 )
 
-
-            # ------------------------------------------------
-            # SAVE GOOGLE CLOUD ACCOUNT
-            # ------------------------------------------------
+            # SAVE OR UPDATE CLOUD ACCOUNT
 
             existing_account = connection.execute(
                 text("""
                     SELECT id
                     FROM cloud_accounts
-                    WHERE
-                        user_id = :user_id
-                        AND provider = :provider
-                        AND account_email = :account_email
+                    WHERE user_id = :user_id
+                      AND provider = :provider
+                      AND account_email = :account_email
                     LIMIT 1
                 """),
                 {
                     "user_id": user_id,
                     "provider": "google_drive",
-                    "account_email": google_email,
+                    "account_email": google_email
                 }
             ).fetchone()
-
 
             if existing_account:
 
@@ -897,7 +446,7 @@ def google_callback(
                     """),
                     {
                         "account_name": google_name,
-                        "id": cloud_account_id,
+                        "id": cloud_account_id
                     }
                 )
 
@@ -933,14 +482,11 @@ def google_callback(
                         "user_id": user_id,
                         "provider": "google_drive",
                         "account_email": google_email,
-                        "account_name": google_name,
+                        "account_name": google_name
                     }
                 )
 
-
-            # ------------------------------------------------
-            # SAVE OAUTH TOKENS
-            # ------------------------------------------------
+            # SAVE OR UPDATE OAUTH TOKENS
 
             existing_token = connection.execute(
                 text("""
@@ -953,7 +499,6 @@ def google_callback(
                     "cloud_account_id": cloud_account_id
                 }
             ).fetchone()
-
 
             if existing_token:
 
@@ -970,7 +515,7 @@ def google_callback(
                             ),
                             token_type = :token_type,
                             expires_at = :expires_at,
-                            scope = :scope,
+                            scope = COALESCE(:scope, scope),
                             updated_at = NOW()
                         WHERE id = :id
                     """),
@@ -980,7 +525,7 @@ def google_callback(
                         "token_type": token_type,
                         "expires_at": expires_at,
                         "scope": scope,
-                        "id": token_id,
+                        "id": token_id
                     }
                 )
 
@@ -1020,14 +565,11 @@ def google_callback(
                         "refresh_token": refresh_token,
                         "token_type": token_type,
                         "expires_at": expires_at,
-                        "scope": scope,
+                        "scope": scope
                     }
                 )
 
-
-        # ----------------------------------------------------
-        # SUCCESS
-        # ----------------------------------------------------
+        # SUCCESS RESPONSE
 
         return {
             "success": True,
@@ -1036,41 +578,35 @@ def google_callback(
             "user": {
                 "id": str(user_id),
                 "name": google_name,
-                "email": google_email,
+                "email": google_email
             },
 
             "cloud_account": {
                 "id": str(cloud_account_id),
                 "provider": "google_drive",
-                "email": google_email,
+                "email": google_email
             },
 
             "google": {
                 "google_id": google_id,
                 "email": google_email,
-                "name": google_name,
+                "name": google_name
             },
 
             "token": {
                 "token_type": token_type,
-                "expires_at": (
-                    expires_at.isoformat()
-                    if expires_at
-                    else None
-                ),
+                "expires_at": expires_at.isoformat(),
                 "scope": scope,
-                "refresh_token_received": bool(refresh_token),
-            },
+                "refresh_token_received": bool(refresh_token)
+            }
         }
 
+    except SQLAlchemyError:
 
-    except SQLAlchemyError as e:
-
-        return {
-            "success": False,
-            "error": "Database operation failed",
-            "details": str(e),
-        }
+        raise HTTPException(
+            status_code=500,
+            detail="Database operation failed while saving Google account."
+        )
 
 
 # ============================================================
@@ -1078,9 +614,7 @@ def google_callback(
 # ============================================================
 
 @app.get("/auth/google/drive-test")
-def google_drive_test(
-    access_token: str
-):
+def google_drive_test(access_token: str):
 
     try:
 
@@ -1088,40 +622,590 @@ def google_drive_test(
             GOOGLE_DRIVE_URL,
             params={
                 "pageSize": 10,
-                "fields": "files(id,name,mimeType,size,webViewLink)",
+                "q": "trashed = false",
+                "fields": "files(id,name,mimeType,size,webViewLink)"
             },
             headers={
                 "Authorization": f"Bearer {access_token}"
             },
-            timeout=30,
+            timeout=30
         )
 
-    except requests.RequestException as e:
+    except requests.RequestException:
 
-        return {
-            "success": False,
-            "error": "Unable to connect to Google Drive",
-            "details": str(e),
-        }
-
+        raise HTTPException(
+            status_code=502,
+            detail="Unable to connect to Google Drive."
+        )
 
     if not response.ok:
 
-        return {
-            "success": False,
-            "error": "Google Drive request failed",
-            "details": response.text,
-        }
+        raise HTTPException(
+            status_code=response.status_code,
+            detail="Google Drive request failed."
+        )
 
-
-    data = response.json()
-
-    files = data.get("files", [])
-
+    files = response.json().get("files", [])
 
     return {
         "success": True,
         "message": "Google Drive connected successfully",
         "files_found": len(files),
-        "files": files,
+        "files": files
+    }
+
+
+# ============================================================
+# GOOGLE ACCESS TOKEN REFRESH
+# ============================================================
+
+def refresh_google_access_token(
+    cloud_account_id,
+    refresh_token
+):
+
+    if not refresh_token:
+
+        raise HTTPException(
+            status_code=401,
+            detail="Google refresh token is missing. Please reconnect Google Drive."
+        )
+
+    try:
+
+        token_response = requests.post(
+            GOOGLE_TOKEN_URL,
+            data={
+                "client_id": GOOGLE_CLIENT_ID,
+                "client_secret": GOOGLE_CLIENT_SECRET,
+                "refresh_token": refresh_token,
+                "grant_type": "refresh_token"
+            },
+            timeout=30
+        )
+
+    except requests.RequestException:
+
+        raise HTTPException(
+            status_code=502,
+            detail="Unable to connect to Google's token service."
+        )
+
+    if not token_response.ok:
+
+        print(
+            "Google token refresh failed:",
+            token_response.status_code,
+            token_response.text
+        )
+
+        raise HTTPException(
+            status_code=401,
+            detail="Google token refresh failed. Please reconnect Google Drive."
+        )
+
+    token_data = token_response.json()
+
+    new_access_token = token_data.get("access_token")
+
+    if not new_access_token:
+
+        raise HTTPException(
+            status_code=502,
+            detail="Google did not return a refreshed access token."
+        )
+
+    expires_in = int(
+        token_data.get("expires_in", 3600)
+    )
+
+    new_expires_at = (
+        datetime.now(timezone.utc)
+        + timedelta(seconds=expires_in)
+    )
+
+    try:
+
+        with engine.begin() as connection:
+
+            result = connection.execute(
+                text("""
+                    UPDATE oauth_tokens
+                    SET
+                        access_token_encrypted = :access_token,
+                        refresh_token_encrypted = COALESCE(
+                            :refresh_token,
+                            refresh_token_encrypted
+                        ),
+                        token_type = :token_type,
+                        expires_at = :expires_at,
+                        scope = COALESCE(:scope, scope),
+                        updated_at = NOW()
+                    WHERE cloud_account_id = :cloud_account_id
+                """),
+                {
+                    "access_token": new_access_token,
+                    "refresh_token": token_data.get("refresh_token"),
+                    "token_type": token_data.get(
+                        "token_type",
+                        "Bearer"
+                    ),
+                    "expires_at": new_expires_at,
+                    "scope": token_data.get("scope"),
+                    "cloud_account_id": cloud_account_id
+                }
+            )
+
+            if result.rowcount == 0:
+
+                raise HTTPException(
+                    status_code=404,
+                    detail="OAuth token record not found."
+                )
+
+    except SQLAlchemyError:
+
+        raise HTTPException(
+            status_code=500,
+            detail="Unable to save refreshed Google access token."
+        )
+
+    return new_access_token
+
+
+# ============================================================
+# GOOGLE DRIVE FILE LISTING
+# ============================================================
+
+@app.get("/cloud-accounts/{cloud_account_id}/files")
+def get_google_drive_files(cloud_account_id: str):
+
+    # --------------------------------------------------------
+    # STEP 1: GET ACCOUNT AND OAUTH TOKENS
+    # --------------------------------------------------------
+
+    try:
+
+        with engine.connect() as connection:
+
+            account = connection.execute(
+                text("""
+                    SELECT
+                        ca.id,
+                        ca.provider,
+                        ca.account_email,
+                        ot.access_token_encrypted,
+                        ot.refresh_token_encrypted,
+                        ot.expires_at
+                    FROM cloud_accounts ca
+                    JOIN oauth_tokens ot
+                        ON ot.cloud_account_id = ca.id
+                    WHERE ca.id = :account_id
+                      AND ca.is_active = TRUE
+                    LIMIT 1
+                """),
+                {
+                    "account_id": cloud_account_id
+                }
+            ).fetchone()
+
+    except SQLAlchemyError:
+
+        raise HTTPException(
+            status_code=500,
+            detail="Unable to retrieve cloud account from database."
+        )
+
+    if not account:
+
+        raise HTTPException(
+            status_code=404,
+            detail="Connected cloud account or token not found."
+        )
+
+    provider = account[1]
+    account_email = account[2]
+    access_token = account[3]
+    refresh_token = account[4]
+    expires_at = account[5]
+
+    if provider != "google_drive":
+
+        raise HTTPException(
+            status_code=400,
+            detail="This endpoint supports Google Drive only."
+        )
+
+    if not access_token:
+
+        raise HTTPException(
+            status_code=401,
+            detail="Google access token is missing. Please reconnect Google Drive."
+        )
+
+    # --------------------------------------------------------
+    # STEP 2: CHECK TOKEN EXPIRATION
+    # --------------------------------------------------------
+
+    if expires_at:
+
+        if expires_at.tzinfo is None:
+
+            expires_at = expires_at.replace(
+                tzinfo=timezone.utc
+            )
+
+        else:
+
+            expires_at = expires_at.astimezone(
+                timezone.utc
+            )
+
+    if (
+        not expires_at
+        or expires_at <= (
+            datetime.now(timezone.utc)
+            + timedelta(minutes=2)
+        )
+    ):
+
+        access_token = refresh_google_access_token(
+            cloud_account_id,
+            refresh_token
+        )
+
+    # --------------------------------------------------------
+    # STEP 3: PREPARE GOOGLE DRIVE REQUEST
+    # --------------------------------------------------------
+
+    headers = {
+        "Authorization": f"Bearer {access_token}"
+    }
+
+    params = {
+        "pageSize": 1000,
+        "q": "trashed = false",
+        "orderBy": "folder,name",
+        "fields": (
+            "nextPageToken,"
+            "files(id,name,mimeType,size,parents,webViewLink,"
+            "md5Checksum,createdTime,modifiedTime)"
+        ),
+        "includeItemsFromAllDrives": "true",
+        "supportsAllDrives": "true"
+    }
+
+    all_files = []
+    page_token = None
+
+    # --------------------------------------------------------
+    # STEP 4: FETCH ALL GOOGLE DRIVE FILES
+    # --------------------------------------------------------
+
+    while True:
+
+        if page_token:
+
+            params["pageToken"] = page_token
+
+        else:
+
+            params.pop("pageToken", None)
+
+        try:
+
+            response = requests.get(
+                GOOGLE_DRIVE_URL,
+                headers=headers,
+                params=params,
+                timeout=60
+            )
+
+        except requests.RequestException:
+
+            raise HTTPException(
+                status_code=502,
+                detail="Unable to connect to Google Drive."
+            )
+
+        # Refresh and retry if Google returns 401.
+
+        if response.status_code == 401:
+
+            access_token = refresh_google_access_token(
+                cloud_account_id,
+                refresh_token
+            )
+
+            headers["Authorization"] = (
+                f"Bearer {access_token}"
+            )
+
+            try:
+
+                response = requests.get(
+                    GOOGLE_DRIVE_URL,
+                    headers=headers,
+                    params=params,
+                    timeout=60
+                )
+
+            except requests.RequestException:
+
+                raise HTTPException(
+                    status_code=502,
+                    detail="Google Drive retry failed."
+                )
+
+        if not response.ok:
+
+            raise HTTPException(
+                status_code=502,
+                detail=(
+                    "Google Drive API error: "
+                    + response.text[:500]
+                )
+            )
+
+        data = response.json()
+
+        all_files.extend(
+            data.get("files", [])
+        )
+
+        page_token = data.get("nextPageToken")
+
+        if not page_token:
+            break
+
+    # --------------------------------------------------------
+    # STEP 5: SAVE FILE METADATA IN DATABASE
+    # --------------------------------------------------------
+
+    saved_files = []
+
+    try:
+
+        with engine.begin() as connection:
+
+            # FIRST PASS: INSERT OR UPDATE ALL FILES
+
+            for file in all_files:
+
+                provider_file_id = file["id"]
+
+                file_name = file.get(
+                    "name",
+                    "Unnamed file"
+                )
+
+                mime_type = file.get("mimeType")
+
+                file_size = int(
+                    file.get("size") or 0
+                )
+
+                web_url = file.get("webViewLink")
+
+                checksum = file.get("md5Checksum")
+
+                is_folder = (
+                    mime_type
+                    == "application/vnd.google-apps.folder"
+                )
+
+                existing = connection.execute(
+                    text("""
+                        SELECT id
+                        FROM cloud_files
+                        WHERE cloud_account_id = :account_id
+                          AND provider_file_id = :provider_file_id
+                        LIMIT 1
+                    """),
+                    {
+                        "account_id": cloud_account_id,
+                        "provider_file_id": provider_file_id
+                    }
+                ).fetchone()
+
+                if existing:
+
+                    local_id = existing[0]
+
+                    connection.execute(
+                        text("""
+                            UPDATE cloud_files
+                            SET
+                                file_name = :file_name,
+                                mime_type = :mime_type,
+                                file_size = :file_size,
+                                is_folder = :is_folder,
+                                web_url = :web_url,
+                                checksum = :checksum,
+                                parent_file_id = NULL,
+                                updated_at = NOW()
+                            WHERE id = :id
+                        """),
+                        {
+                            "id": local_id,
+                            "file_name": file_name,
+                            "mime_type": mime_type,
+                            "file_size": file_size,
+                            "is_folder": is_folder,
+                            "web_url": web_url,
+                            "checksum": checksum
+                        }
+                    )
+
+                else:
+
+                    local_id = uuid4()
+
+                    connection.execute(
+                        text("""
+                            INSERT INTO cloud_files (
+                                id,
+                                cloud_account_id,
+                                provider_file_id,
+                                file_name,
+                                mime_type,
+                                file_size,
+                                is_folder,
+                                web_url,
+                                checksum,
+                                created_at,
+                                updated_at
+                            )
+                            VALUES (
+                                :id,
+                                :account_id,
+                                :provider_file_id,
+                                :file_name,
+                                :mime_type,
+                                :file_size,
+                                :is_folder,
+                                :web_url,
+                                :checksum,
+                                NOW(),
+                                NOW()
+                            )
+                        """),
+                        {
+                            "id": local_id,
+                            "account_id": cloud_account_id,
+                            "provider_file_id": provider_file_id,
+                            "file_name": file_name,
+                            "mime_type": mime_type,
+                            "file_size": file_size,
+                            "is_folder": is_folder,
+                            "web_url": web_url,
+                            "checksum": checksum
+                        }
+                    )
+
+            # SECOND PASS: RESOLVE PARENT FOLDERS
+
+            for file in all_files:
+
+                parents = file.get("parents", [])
+
+                if not parents:
+                    continue
+
+                parent = connection.execute(
+                    text("""
+                        SELECT id
+                        FROM cloud_files
+                        WHERE cloud_account_id = :account_id
+                          AND provider_file_id = :parent_id
+                        LIMIT 1
+                    """),
+                    {
+                        "account_id": cloud_account_id,
+                        "parent_id": parents[0]
+                    }
+                ).fetchone()
+
+                if parent:
+
+                    connection.execute(
+                        text("""
+                            UPDATE cloud_files
+                            SET
+                                parent_file_id = :parent_id,
+                                updated_at = NOW()
+                            WHERE cloud_account_id = :account_id
+                              AND provider_file_id = :provider_file_id
+                        """),
+                        {
+                            "parent_id": parent[0],
+                            "account_id": cloud_account_id,
+                            "provider_file_id": file["id"]
+                        }
+                    )
+
+            # THIRD PASS: PREPARE RESPONSE
+
+            for file in all_files:
+
+                saved = connection.execute(
+                    text("""
+                        SELECT id, parent_file_id
+                        FROM cloud_files
+                        WHERE cloud_account_id = :account_id
+                          AND provider_file_id = :provider_file_id
+                        LIMIT 1
+                    """),
+                    {
+                        "account_id": cloud_account_id,
+                        "provider_file_id": file["id"]
+                    }
+                ).fetchone()
+
+                if saved:
+
+                    saved_files.append({
+                        "id": str(saved[0]),
+                        "provider_file_id": file["id"],
+                        "file_name": file.get("name"),
+                        "mime_type": file.get("mimeType"),
+                        "file_size": int(
+                            file.get("size") or 0
+                        ),
+                        "is_folder": (
+                            file.get("mimeType")
+                            == "application/vnd.google-apps.folder"
+                        ),
+                        "web_url": file.get("webViewLink"),
+                        "parent_file_id": (
+                            str(saved[1])
+                            if saved[1]
+                            else None
+                        )
+                    })
+
+    except SQLAlchemyError:
+
+        raise HTTPException(
+            status_code=500,
+            detail="Unable to save Google Drive files in database."
+        )
+
+    # --------------------------------------------------------
+    # STEP 6: RETURN RESPONSE
+    # --------------------------------------------------------
+
+    return {
+        "success": True,
+        "message": "Google Drive files fetched successfully",
+
+        "account": {
+            "id": cloud_account_id,
+            "provider": provider,
+            "email": account_email
+        },
+
+        "total_files": len(saved_files),
+
+        "files": saved_files
     }
