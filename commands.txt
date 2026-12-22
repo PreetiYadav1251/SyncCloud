@@ -3,3 +3,21 @@ cd backend
 docker compose down
 docker compose build --no-cache backend
 docker compose up backend
+
+
+{
+  "accounts": [
+    {
+      "id": "4e7ff0cd-797b-4ed9-9898-5562a9c2c9dd",
+      "provider": "google_drive",
+      "account_email": "jyoti.yadav.hackathon@gmail.com",
+      "account_name": "Jyoti"
+    },
+    {
+      "id": "a8893361-78e0-4148-9453-8fae3fc08844",
+      "provider": "dropbox",
+      "account_email": "jyotig2a@gmail.com",
+      "account_name": "Jyoti Yadav"
+    }
+  ]
+}
