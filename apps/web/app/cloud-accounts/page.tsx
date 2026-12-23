@@ -1,176 +1,83 @@
 "use client";
-
 import Link from "next/link";
-
+import { useCallback, useEffect, useState } from "react";
+const API = (process.env.NEXT_PUBLIC_API_URL?.trim() || "http://localhost:8000").replace(/\/+$/, "");
+type Account = { id: string; provider: string; account_email: string; account_name: string | null; is_active: boolean; has_token: boolean; last_file_update: string | null };
+type Quota = { used: number; limit: number | null };
+const providers = [{id:"google_drive", name:"Google Drive", icon:"🟢"}, {id:"dropbox",name:"Dropbox",icon:"🔷"}, {id:"onedrive",name:"OneDrive",icon:"☁️"}];
+const nameOf = (p: string) => providers.find(x=>x.id===p)?.name || p;
+const size = (n: number) => `${(n / 1024 ** 3).toFixed(2)} GiB`;
+async function api(path: string, method = "GET") {
+  const url = API + path;
+  let response: Response;
+  try {
+    response = await fetch(url, { method, cache: "no-store" });
+  } catch (err) {
+    console.error("SyncCloud API connection failed:", url, err);
+    throw new Error(`Cannot reach ${url}. Check that FastAPI is running on port 8000 and CORS allows this frontend.`);
+  }
+  const data = await response.json().catch(() => null);
+  if (!response.ok) {
+    throw new Error(typeof data?.detail === "string" ? data.detail : `HTTP ${response.status} from ${path}`);
+  }
+  if (data === null) throw new Error(`Invalid JSON response from ${path}`);
+  return data;
+}
 export default function CloudAccountsPage() {
-  return (
-    <main className="cloud-page">
-
-      {/* HEADER */}
-      <header className="page-header">
-        <div>
-          <h1>☁️ Cloud Accounts</h1>
-          <p>Connect and manage your cloud storage accounts.</p>
-        </div>
-
-        <Link href="/dashboard" className="back-btn">
-          ← Dashboard
-        </Link>
-      </header>
-
-      {/* SUMMARY */}
-      <section className="summary-grid">
-
-        <div className="summary-card">
-          <span className="summary-icon">☁️</span>
-          <div>
-            <p>Total Accounts</p>
-            <h2>0</h2>
-          </div>
-        </div>
-
-        <div className="summary-card">
-          <span className="summary-icon">🟢</span>
-          <div>
-            <p>Connected</p>
-            <h2>0</h2>
-          </div>
-        </div>
-
-        <div className="summary-card">
-          <span className="summary-icon">⚠️</span>
-          <div>
-            <p>Needs Attention</p>
-            <h2>0</h2>
-          </div>
-        </div>
-
-        <div className="summary-card">
-          <span className="summary-icon">💾</span>
-          <div>
-            <p>Total Storage</p>
-            <h2>0 GB</h2>
-          </div>
-        </div>
-
-      </section>
-
-      {/* CONNECT CLOUD */}
-      <section className="connect-section">
-
-        <div className="section-title">
-          <div>
-            <h2>Connect a Cloud</h2>
-            <p>Select a cloud provider to connect with SyncCloud.</p>
-          </div>
-        </div>
-
-        <div className="provider-grid">
-
-          {/* AWS */}
-          <div className="provider-card">
-            <div className="provider-icon">🟠</div>
-
-            <div className="provider-info">
-              <h3>Amazon Web Services</h3>
-              <p>AWS</p>
-            </div>
-
-            <button className="connect-btn">
-              Connect
-            </button>
-          </div>
-
-          {/* AZURE */}
-          <div className="provider-card">
-            <div className="provider-icon">🔵</div>
-
-            <div className="provider-info">
-              <h3>Microsoft Azure</h3>
-              <p>Azure</p>
-            </div>
-
-            <button className="connect-btn">
-              Connect
-            </button>
-          </div>
-
-          {/* GOOGLE CLOUD */}
-          <div className="provider-card">
-            <div className="provider-icon">🟢</div>
-
-            <div className="provider-info">
-              <h3>Google Cloud</h3>
-              <p>GCP</p>
-            </div>
-
-            <button className="connect-btn">
-              Connect
-            </button>
-          </div>
-
-        </div>
-
-      </section>
-
-      {/* CONNECTED ACCOUNTS */}
-      <section className="accounts-section">
-
-        <div className="section-title">
-          <div>
-            <h2>Connected Accounts</h2>
-            <p>Your connected cloud accounts will appear here.</p>
-          </div>
-        </div>
-
-        <div className="empty-state">
-
-          <div className="empty-icon">☁️</div>
-
-          <h3>No Cloud Accounts Connected</h3>
-
-          <p>
-            Connect your first cloud account to start managing
-            and migrating your resources with SyncCloud.
-          </p>
-
-          <button className="empty-btn">
-            Connect Cloud Account
-          </button>
-
-        </div>
-
-      </section>
-
-      {/* INFORMATION */}
-      <section className="info-section">
-
-        <div className="info-card">
-          <span>🔐</span>
-
-          <div>
-            <h3>Secure Connections</h3>
-            <p>
-              Your cloud credentials will be handled securely
-              when the backend integration is enabled.
-            </p>
-          </div>
-        </div>
-
-        <div className="info-card">
-          <span>🔄</span>
-
-          <div>
-            <h3>Easy Migration</h3>
-            <p>
-              Connect multiple cloud providers and transfer
-              resources between them from one platform.
-            </p>
-          </div>
-        </div>
-
-      </section>
-
+  const [accounts,setAccounts] = useState<Account[]>([]);
+  const [quotas,setQuotas] = useState<Record<string,Quota>>({});
+  const [errors,setErrors] = useState<Record<string,string>>({});
+  const [loading,setLoading] = useState(true);
+  const [busy,setBusy] = useState(false);
+  const [error,setError] = useState("");
+  const [message,setMessage] = useState("");
+  const load = useCallback(async () => {
+    setLoading(true); setError("");
+    try {
+      const data = await api("/cloud-accounts/manage");
+      if (!Array.isArray(data.accounts)) throw new Error("Invalid accounts response from backend.");
+      const rows: Account[] = data.accounts;
+      setAccounts(rows);
+      const q: Record<string,Quota> = {}; const e: Record<string,string> = {};
+      await Promise.all(rows.filter(a=>a.is_active && a.has_token).map(async a=>{
+        try { q[a.id] = await api(`/cloud-accounts/${a.id}/quota`); }
+        catch(err) { e[a.id] = err instanceof Error ? err.message : "Quota unavailable"; }
+      }));
+      setQuotas(q); setErrors(e);
+    } catch(err) { setError(err instanceof Error ? err.message : "Unable to load accounts"); }
+    finally { setLoading(false); }
+  }, []);
+  useEffect(()=>{ void load(); },[load]);
+  function connect(provider: string) {
+    if(provider === "google_drive" || provider === "dropbox") window.location.href = `${API}/auth/${provider === "google_drive" ? "google" : "dropbox"}/login?return_to_app=true`;
+  }
+  async function action(a: Account, kind: "sync" | "disconnect") {
+    if(kind === "disconnect" && !window.confirm(`Disconnect ${a.account_email} from SyncCloud? Cloud files will not be deleted.`)) return;
+    setBusy(true); setError(""); setMessage("");
+    try { const result = await api(`/cloud-accounts/${a.id}/${kind}`, "POST"); setMessage(kind === "sync" ? `Synchronized ${result.total_files} entries.` : "Account disconnected locally."); await load(); }
+    catch(err) { setError(err instanceof Error ? err.message : "Action failed"); }
+    finally { setBusy(false); }
+  }
+  const active = accounts.filter(a=>a.is_active);
+  const connected = active.filter(a=>a.has_token && quotas[a.id]);
+  const attention = active.length - connected.length;
+  const total = connected.reduce((sum,a)=>sum+(quotas[a.id]?.limit ?? 0),0);
+  const quotaComplete = active.length === connected.length && connected.every(a=>quotas[a.id]?.limit != null);
+  return <main className="cloud-page">
+    <header className="page-header"><div><h1>☁️ Cloud Accounts</h1><p>Connect and manage your cloud storage accounts.</p></div><Link href="/dashboard" className="back-btn">← Dashboard</Link></header>
+    {error && <p role="alert" style={{color:"#b91c1c"}}>{error}</p>}
+    {message && <p role="status" style={{color:"#166534"}}>{message}</p>}
+    <section className="summary-grid">
+      {[{label:"Total Accounts",value:accounts.length,icon:"☁️"},{label:"Connected (verified)",value:connected.length,icon:"🟢"},{label:"Needs Attention",value:attention,icon:"⚠️"},{label:"Total Storage",value:quotaComplete?size(total):"Unavailable",icon:"💾"}].map(x=><div className="summary-card" key={x.label}><span className="summary-icon">{x.icon}</span><div><p>{x.label}</p><h2>{loading || error ? "—" : x.value}</h2></div></div>)}
+    </section>
+    <section className="connect-section"><div className="section-title"><h2>Connect a Cloud</h2><p>Select a cloud provider to connect with SyncCloud.</p></div><div className="provider-grid">
+      {providers.map(p=><div className="provider-card" key={p.id}><div className="provider-icon">{p.icon}</div><div className="provider-info"><h3>{p.name}</h3><p>{p.id === "onedrive" ? "Future integration" : "Cloud storage"}</p></div><button className="connect-btn" disabled={p.id === "onedrive" || busy} onClick={()=>connect(p.id)}>{p.id === "onedrive" ? "Coming soon" : "Connect"}</button></div>)}
+    </div></section>
+    <section className="accounts-section"><div className="section-title"><h2>Connected Accounts</h2><p>Manage your saved cloud accounts.</p></div><button className="connect-btn" disabled={loading || busy} onClick={()=>void load()}>Refresh accounts</button>
+    {loading && <p>Loading accounts and checking storage…</p>}
+    {!loading && !error && accounts.length===0 && <div className="empty-state"><div className="empty-icon">☁️</div><h3>No Cloud Accounts Connected</h3><p>Choose Google Drive or Dropbox above.</p></div>}
+    {accounts.map(a=><div className="provider-card" key={a.id} style={{marginTop:12,flexWrap:"wrap"}}><div className="provider-icon">{providers.find(p=>p.id===a.provider)?.icon || "☁️"}</div><div className="provider-info" style={{minWidth:200,overflowWrap:"anywhere"}}><h3>{nameOf(a.provider)} — {a.account_name || a.account_email}</h3><p>{a.account_email}</p><p>{!a.is_active ? "Disconnected" : quotas[a.id] ? "Connected" : loading ? "Checking…" : "Needs attention"}</p><p>Storage: {quotas[a.id] ? `${size(quotas[a.id]!.used)} used / ${quotas[a.id]!.limit == null ? "Unknown limit" : size(quotas[a.id]!.limit!)}` : "Unavailable"}</p><p>Last saved file update: {a.last_file_update ? new Date(a.last_file_update).toLocaleString() : "Not available"}</p>{errors[a.id] && <p style={{color:"#b91c1c"}}>{errors[a.id]}</p>}</div><button className="connect-btn" disabled={busy || loading || !a.is_active} onClick={()=>void action(a,"sync")}>Sync files</button><button className="connect-btn" disabled={busy || loading || !["google_drive","dropbox"].includes(a.provider)} onClick={()=>connect(a.provider)}>Reconnect</button><button className="connect-btn" disabled={busy || loading || !a.is_active} style={{background:"#b91c1c"}} onClick={()=>void action(a,"disconnect")}>Disconnect</button></div>)}
+    </section><section className="info-section"><div className="info-card"><span>🔐</span><div><h3>OAuth Connections</h3><p>Local development only. Disconnect removes saved tokens, not provider authorization.</p></div></div><div className="info-card"><span>🔄</span><div><h3>Easy Migration</h3><p>Transfer files between connected providers.</p><Link href="/migration">Open Migration →</Link></div></div></section>
       <style jsx>{`
 
         .cloud-page {
@@ -436,6 +343,7 @@ export default function CloudAccountsPage() {
           line-height: 1.5;
         }
 
+        button:disabled { opacity: 0.5; cursor: not-allowed; }
         /* RESPONSIVE */
 
         @media (max-width: 950px) {
@@ -477,6 +385,5 @@ export default function CloudAccountsPage() {
 
       `}</style>
 
-    </main>
-  );
+    </main>;
 }

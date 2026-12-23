@@ -1,269 +1,28 @@
 "use client";
-
 import Link from "next/link";
-
-const migrations = [
-  {
-    id: "MIG-001",
-    source: "AWS",
-    destination: "Azure",
-    resource: "Files & Documents",
-    type: "Copy",
-    progress: 100,
-    status: "Completed",
-    date: "16 Sep 2026",
-  },
-  {
-    id: "MIG-002",
-    source: "Google Cloud",
-    destination: "AWS",
-    resource: "Cloud Storage",
-    type: "Move",
-    progress: 72,
-    status: "In Progress",
-    date: "16 Sep 2026",
-  },
-  {
-    id: "MIG-003",
-    source: "Azure",
-    destination: "Google Cloud",
-    resource: "Database",
-    type: "Copy",
-    progress: 100,
-    status: "Completed",
-    date: "15 Sep 2026",
-  },
-  {
-    id: "MIG-004",
-    source: "AWS",
-    destination: "Google Cloud",
-    resource: "Virtual Machines",
-    type: "Move",
-    progress: 35,
-    status: "Failed",
-    date: "14 Sep 2026",
-  },
-];
-
-export default function MigrationHistoryPage() {
-  return (
-    <main className="history-page">
-
-      {/* HEADER */}
-      <header className="page-header">
-
-        <div>
-          <h1>📋 Migration History</h1>
-          <p>
-            Track and review your previous cloud migration activities.
-          </p>
-        </div>
-
-        <Link href="/dashboard" className="back-btn">
-          ← Dashboard
-        </Link>
-
-      </header>
-
-      {/* SUMMARY */}
-      <section className="summary-grid">
-
-        <div className="summary-card">
-          <span className="summary-icon">🔄</span>
-          <div>
-            <p>Total Migrations</p>
-            <h2>4</h2>
-          </div>
-        </div>
-
-        <div className="summary-card">
-          <span className="summary-icon">✅</span>
-          <div>
-            <p>Completed</p>
-            <h2>2</h2>
-          </div>
-        </div>
-
-        <div className="summary-card">
-          <span className="summary-icon">⏳</span>
-          <div>
-            <p>In Progress</p>
-            <h2>1</h2>
-          </div>
-        </div>
-
-        <div className="summary-card">
-          <span className="summary-icon">⚠️</span>
-          <div>
-            <p>Failed</p>
-            <h2>1</h2>
-          </div>
-        </div>
-
-      </section>
-
-      {/* ACTION BAR */}
-      <section className="toolbar">
-
-        <div>
-          <h2>All Migrations</h2>
-          <p>View the status and details of your migrations.</p>
-        </div>
-
-        <Link href="/migration" className="new-migration-btn">
-          + New Migration
-        </Link>
-
-      </section>
-
-      {/* TABLE */}
-      <section className="table-card">
-
-        <div className="table-wrapper">
-
-          <table>
-
-            <thead>
-              <tr>
-                <th>Migration ID</th>
-                <th>Source</th>
-                <th>Destination</th>
-                <th>Resource</th>
-                <th>Type</th>
-                <th>Progress</th>
-                <th>Status</th>
-                <th>Date</th>
-              </tr>
-            </thead>
-
-            <tbody>
-
-              {migrations.map((migration) => (
-
-                <tr key={migration.id}>
-
-                  <td>
-                    <strong>{migration.id}</strong>
-                  </td>
-
-                  <td>
-                    <span className="cloud-name">
-                      ☁️ {migration.source}
-                    </span>
-                  </td>
-
-                  <td>
-                    <span className="cloud-name">
-                      ☁️ {migration.destination}
-                    </span>
-                  </td>
-
-                  <td>{migration.resource}</td>
-
-                  <td>
-                    <span className="type-badge">
-                      {migration.type}
-                    </span>
-                  </td>
-
-                  <td>
-
-                    <div className="progress-container">
-
-                      <div className="progress-bar">
-                        <div
-                          className="progress-fill"
-                          style={{
-                            width: `${migration.progress}%`,
-                          }}
-                        ></div>
-                      </div>
-
-                      <span>{migration.progress}%</span>
-
-                    </div>
-
-                  </td>
-
-                  <td>
-
-                    <span
-                      className={`status ${
-                        migration.status === "Completed"
-                          ? "completed"
-                          : migration.status === "In Progress"
-                          ? "in-progress"
-                          : "failed"
-                      }`}
-                    >
-                      <span className="status-dot"></span>
-                      {migration.status}
-                    </span>
-
-                  </td>
-
-                  <td>{migration.date}</td>
-
-                </tr>
-
-              ))}
-
-            </tbody>
-
-          </table>
-
-        </div>
-
-      </section>
-
-      {/* MIGRATION DETAILS */}
-      <section className="details-grid">
-
-        <div className="detail-card">
-
-          <span className="detail-icon">📊</span>
-
-          <div>
-            <h3>Track Progress</h3>
-            <p>
-              Monitor the progress of every migration from a single
-              dashboard.
-            </p>
-          </div>
-
-        </div>
-
-        <div className="detail-card">
-
-          <span className="detail-icon">🔍</span>
-
-          <div>
-            <h3>Review Migrations</h3>
-            <p>
-              Review source, destination and resource details for
-              previous migrations.
-            </p>
-          </div>
-
-        </div>
-
-        <div className="detail-card">
-
-          <span className="detail-icon">⚡</span>
-
-          <div>
-            <h3>Quick Retry</h3>
-            <p>
-              Failed migrations can later be retried directly from
-              the migration history.
-            </p>
-          </div>
-
-        </div>
-
-      </section>
-
-      <style jsx>{`
+import { useEffect, useState, useCallback } from "react";
+const API = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+type Job = {id:string; source_provider:string; destination_provider:string; source_email:string; destination_email:string; status:string; total_files:number; successful_files:number; failed_files:number; total_bytes:number; started_at:string; completed_at:string|null; error_message:string|null};
+type Item = {item_index:number; source_file_id:string; file_name:string|null; status:string; transferred_bytes:number; error_message:string|null};
+const provider = (s:string) => s === "google_drive" ? "Google Drive" : s === "dropbox" ? "Dropbox" : s;
+const label = (s:string) => (({completed:"Completed",partial:"Partial success",failed:"Failed",running:"Running / unconfirmed",interrupted:"Interrupted"} as Record<string,string>)[s] || s);
+async function get<T>(path:string):Promise<T> { const r=await fetch(API+path,{cache:"no-store"}); if(!r.ok) throw new Error(`Request failed (${r.status})`); return r.json(); }
+export default function MigrationHistoryPage(){
+ const [jobs,setJobs]=useState<Job[]>([]), [loading,setLoading]=useState(true), [error,setError]=useState(""), [search,setSearch]=useState(""), [filter,setFilter]=useState("all");
+ const [detail,setDetail]=useState<{migration:Job;items:Item[]}|null>(null), [detailError,setDetailError]=useState("");
+ const refresh=useCallback(async()=>{setLoading(true);setError("");try{setJobs((await get<{migrations:Job[]}>("/migration-history")).migrations);}catch(e){setError(e instanceof Error?e.message:"Unable to load history");}finally{setLoading(false);}},[]);
+ useEffect(()=>{void refresh();},[refresh]);
+ async function open(id:string){setDetail(null);setDetailError("");try{setDetail(await get<{migration:Job;items:Item[]}>(`/migration-history/${id}`));}catch(e){setDetailError(e instanceof Error?e.message:"Unable to load details");}}
+ const visible=jobs.filter(j=>(filter==="all"||j.status===filter)&&[j.id,provider(j.source_provider),provider(j.destination_provider),j.source_email,j.destination_email].join(" ").toLowerCase().includes(search.toLowerCase()));
+ return <main className="history-page">
+ <header className="page-header"><div><h1>📋 Migration History</h1><p>Track and review your previous cloud migration activities.</p></div><Link href="/dashboard" className="back-btn">← Dashboard</Link></header>
+ <section className="summary-grid">{[{name:"Total Migrations",icon:"🔄",count:jobs.length},{name:"Completed",icon:"✅",count:jobs.filter(j=>j.status==="completed").length},{name:"Partial success",icon:"⚠️",count:jobs.filter(j=>j.status==="partial").length},{name:"Failed",icon:"❌",count:jobs.filter(j=>j.status==="failed").length},{name:"Running / interrupted",icon:"⏳",count:jobs.filter(j=>["running","interrupted"].includes(j.status)).length}].map(c=><div className="summary-card" key={c.name}><span className="summary-icon">{c.icon}</span><div><p>{c.name}</p><h2>{c.count}</h2></div></div>)}</section>
+ <section className="toolbar"><div><h2>All Migrations</h2><p>Saved migration records from PostgreSQL.</p></div><Link href="/migration" className="new-migration-btn">+ New Migration</Link></section>
+ <div style={{display:"flex",gap:12,flexWrap:"wrap",marginTop:20}}><input aria-label="Search migrations" placeholder="Search account, provider or ID" value={search} onChange={e=>setSearch(e.target.value)} style={{padding:10,minWidth:240}}/><select aria-label="Filter status" value={filter} onChange={e=>setFilter(e.target.value)}>{["all","completed","partial","failed","running","interrupted"].map(s=><option key={s} value={s}>{s==="all"?"All statuses":label(s)}</option>)}</select><button className="back-btn" onClick={()=>void refresh()} disabled={loading}>Refresh</button></div>
+ {error&&<p role="alert">{error}</p>}{loading&&<p>Loading history…</p>}
+ <section className="table-card"><div className="table-wrapper"><table><thead><tr>{["Migration ID","Source","Destination","Files copied","Transferred","Status","Date","Details"].map(h=><th key={h}>{h}</th>)}</tr></thead><tbody>{visible.map(j=><tr key={j.id}><td><strong title={j.id}>{j.id.slice(0,8)}</strong></td><td>{provider(j.source_provider)}<br/>{j.source_email}</td><td>{provider(j.destination_provider)}<br/>{j.destination_email}</td><td>{j.successful_files}/{j.total_files}</td><td>{(j.total_bytes/1048576).toFixed(2)} MiB</td><td><span className={`status ${j.status==="completed"?"completed":j.status==="failed"?"failed":"in-progress"}`}>{label(j.status)}</span></td><td>{new Date(j.started_at).toLocaleString()}</td><td><button className="back-btn" onClick={()=>void open(j.id)}>View</button></td></tr>)}{!loading&&!error&&!visible.length&&<tr><td colSpan={8}>No matching migration records. New transfers will appear here.</td></tr>}</tbody></table></div></section>
+ {detailError&&<p role="alert">{detailError}</p>}{detail&&<section className="table-card" style={{padding:20}}><button className="back-btn" onClick={()=>setDetail(null)}>Close</button><h2>Migration details</h2><p>{detail.migration.id}</p><p>{label(detail.migration.status)} · {detail.migration.completed_at?`${Math.max(0,(Date.parse(detail.migration.completed_at)-Date.parse(detail.migration.started_at))/1000).toFixed(1)} seconds`:"Completion not confirmed"}</p>{detail.migration.error_message&&<p>{detail.migration.error_message}</p>}<div className="table-wrapper"><table><thead><tr><th>File</th><th>Status</th><th>Bytes copied</th><th>Error</th></tr></thead><tbody>{detail.items.map(i=><tr key={i.item_index}><td>{i.file_name||i.source_file_id}</td><td>{i.status}</td><td>{i.transferred_bytes}</td><td>{i.error_message||"—"}</td></tr>)}</tbody></table></div></section>}
+ <style jsx>{`
 
         .history-page {
           min-height: 100vh;
@@ -644,5 +403,5 @@ export default function MigrationHistoryPage() {
       `}</style>
 
     </main>
-  );
+  //);
 }
