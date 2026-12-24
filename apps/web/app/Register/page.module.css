@@ -1,245 +1,94 @@
 .page {
   min-height: 100vh;
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  background: #f8fbff;
-  color: #172033;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  background: #f4f7fc;
+  color: #182238;
+  font-family: Arial, sans-serif;
 }
-
-/* BRAND */
-
 .brandSection {
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  padding: 45px 8%;
-  background: #1769e0;
+  gap: 32px;
+  padding: 44px 9%;
+  background: linear-gradient(145deg, #134ca8, #1769e0);
   color: white;
+  min-width: 0;
 }
-
 .logo {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
+  gap: 11px;
   width: fit-content;
   color: white;
   text-decoration: none;
-  font-size: 23px;
+  font-size: 24px;
   font-weight: 700;
 }
-
 .logoIcon {
-  width: 40px;
-  height: 40px;
-  display: flex;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
-  border-radius: 11px;
+  width: 43px;
+  height: 43px;
+  border-radius: 12px;
   background: white;
   color: #1769e0;
-  font-size: 23px;
+  font-size: 27px;
 }
-
-.brandContent {
-  max-width: 500px;
-  margin: auto 0;
-  padding-bottom: 80px;
-}
-
-.badge {
-  display: inline-block;
-  margin-bottom: 22px;
-  padding: 8px 15px;
-  border-radius: 30px;
-  background: rgba(255, 255, 255, 0.15);
-  font-size: 13px;
-  font-weight: 600;
-}
-
-.brandContent h1 {
-  margin: 0;
-  font-size: 52px;
-  line-height: 1.1;
-  letter-spacing: -1.5px;
-}
-
-.brandContent h1 span {
-  display: block;
-  color: #dcecff;
-}
-
-.brandContent p:last-child {
-  max-width: 450px;
-  margin-top: 25px;
-  color: #dcecff;
-  font-size: 17px;
-  line-height: 1.7;
-}
-
-/* FORM */
-
-.formSection {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 40px 7%;
-}
-
-.formCard {
-  width: 100%;
-  max-width: 430px;
-  padding: 40px;
+.brandContent { max-width: 480px; margin: auto 0; }
+.brandContent h1 { margin: 0; font-size: clamp(32px, 4vw, 52px); line-height: 1.15; letter-spacing: -1.4px; }
+.brandContent h1 span { color: #dcecff; }
+.brandContent p { margin: 20px 0 0; color: #e4efff; font-size: 16px; line-height: 1.7; }
+.homeLink { color: #e4efff; font-size: 13px; text-decoration: none; width: fit-content; }
+.homeLink:hover { text-decoration: underline; }
+.formSection { padding: 36px 7%; display: flex; align-items: center; justify-content: center; min-width: 0; }
+.card {
   background: white;
-  border: 1px solid #e1eaf5;
-  border-radius: 20px;
-  box-shadow: 0 25px 60px rgba(35, 80, 140, 0.1);
-}
-
-.formHeader {
-  margin-bottom: 28px;
-}
-
-.formHeader h2 {
-  margin: 0;
-  font-size: 30px;
-  letter-spacing: -0.5px;
-}
-
-.formHeader p {
-  margin: 9px 0 0;
-  color: #748094;
-  font-size: 14px;
-}
-
-/* INPUTS */
-
-.inputGroup {
-  margin-bottom: 18px;
-}
-
-.inputGroup label {
-  display: block;
-  margin-bottom: 8px;
-  color: #344054;
-  font-size: 14px;
-  font-weight: 600;
-}
-
-.inputGroup input {
-  width: 100%;
+  border: 1px solid #e0e7ef;
+  border-radius: 18px;
+  padding: 32px;
   box-sizing: border-box;
-  padding: 13px 14px;
-  border: 1px solid #d7e2f0;
-  border-radius: 9px;
-  outline: none;
-  background: white;
-  color: #172033;
-  font-size: 14px;
-  transition: border-color 0.2s, box-shadow 0.2s;
-}
-
-.inputGroup input::placeholder {
-  color: #ffffff;
-}
-
-.inputGroup input:focus {
-  border-color: #1769e0;
-  box-shadow: 0 0 0 3px rgba(23, 105, 224, 0.1);
-}
-
-.passwordHint {
-  margin: 6px 0 0;
-  color: #000000;
-  font-size: 11px;
-}
-
-/* BUTTON */
-
-.registerButton {
   width: 100%;
-  padding: 14px;
-  margin-top: 5px;
-  border: none;
-  border-radius: 9px;
-  background: #1769e0;
-  color: white;
-  cursor: pointer;
-  font-size: 15px;
-  font-weight: 600;
-  transition: transform 0.2s, box-shadow 0.2s;
+  max-width: 465px;
+  box-shadow: 0 12px 40px #1769e00d;
 }
-
-.registerButton:hover {
-  transform: translateY(-1px);
-  box-shadow: 0 8px 20px rgba(23, 105, 224, 0.25);
-}
-
-/* DIVIDER */
-
-.divider {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin: 25px 0 20px;
-  color: #a0aabd;
-  font-size: 12px;
-}
-
-.divider::before,
-.divider::after {
-  content: "";
-  flex: 1;
-  height: 1px;
-  background: #e5ebf3;
-}
-
-/* LOGIN */
-
-.loginText {
-  margin: 0;
-  text-align: center;
-  color: #748094;
-  font-size: 14px;
-}
-
-.loginText a {
-  color: #1769e0;
-  text-decoration: none;
-  font-weight: 600;
-}
-
-/* RESPONSIVE */
-
+.heading { margin-bottom: 21px; }
+.heading h2 { font-size: 28px; margin: 0; letter-spacing: -.4px; }
+.heading p { font-size: 14px; color: #64748b; margin: 8px 0 0; line-height: 1.5; }
+.notice { padding: 12px 13px; background: #fff8e7; color: #795016; border: 1px solid #f1dfac; border-radius: 9px; margin-bottom: 22px; font-size: 12px; line-height: 1.5; }
+.notice strong { display: block; font-weight: 700; }
+.notice p { margin: 4px 0 0; }
+.inputGroup { margin-bottom: 18px; }
+.inputGroup label { display: block; color: #344054; font-weight: 600; font-size: 13px; margin-bottom: 8px; }
+.inputGroup input { width: 100%; box-sizing: border-box; padding: 12px 13px; border: 1px solid #cfd9e7; border-radius: 8px; background: white; color: #182238; font: 14px/1.4 Arial, sans-serif; }
+.inputGroup input::placeholder { color: #64748b; opacity: 1; }
+.inputGroup input:focus { border-color: #1769e0; outline: 3px solid #1769e019; }
+.inputGroup input[aria-invalid="true"] { border-color: #c24141; }
+.passwordWrapper { position: relative; }
+.passwordWrapper input { padding-right: 67px; }
+.passwordToggle { position: absolute; top: 50%; right: 8px; transform: translateY(-50%); border: none; padding: 8px; background: transparent; color: #1769e0; font-size: 12px; font-weight: 600; cursor: pointer; }
+.hint, .fieldError { margin: 6px 0 0; font-size: 12px; line-height: 1.45; }
+.hint { color: #64748b; }
+.fieldError { color: #b91c1c; }
+.primary { display: inline-flex; justify-content: center; align-items: center; width: 100%; box-sizing: border-box; background: #1769e0; color: white; border: none; border-radius: 8px; padding: 13px 14px; font-size: 14px; font-weight: 600; cursor: pointer; }
+.primary:hover { background: #0d58c5; }
+.message { border-radius: 8px; border: 1px solid #c9d8eb; background: #edf5ff; color: #245180; margin: 14px 0 0; padding: 12px; font-size: 13px; line-height: 1.5; }
+.switchText { margin: 23px 0 0; color: #64748b; text-align: center; font-size: 14px; line-height: 1.5; }
+.switchText a { color: #1769e0; font-weight: 600; text-decoration: none; }
+.switchText a:hover { text-decoration: underline; }
+.page button:focus-visible, .page a:focus-visible { outline: 3px solid #5896ff; outline-offset: 3px; }
+.brandSection a:focus-visible { outline-color: white; }
 @media (max-width: 850px) {
-  .page {
-    grid-template-columns: 1fr;
-  }
-
-  .brandSection {
-    min-height: 330px;
-    padding: 30px 8%;
-  }
-
-  .brandContent {
-    margin-top: 60px;
-    padding-bottom: 0;
-  }
-
-  .brandContent h1 {
-    font-size: 40px;
-  }
-
-  .formSection {
-    padding: 45px 7%;
-  }
+  .page { grid-template-columns: 1fr; }
+  .brandSection { padding: 24px 7%; gap: 22px; }
+  .brandContent h1 { font-size: 34px; }
+  .brandContent p { margin-top: 12px; font-size: 14px; }
+  .formSection { padding: 28px 16px; }
 }
-
-@media (max-width: 500px) {
-  .formCard {
-    padding: 30px 24px;
-  }
-
-  .brandContent h1 {
-    font-size: 34px;
-  }
+@media (max-width: 480px) {
+  .card { padding: 23px; }
+  .heading h2 { font-size: 25px; }
+  .brandContent h1 { font-size: 30px; }
 }

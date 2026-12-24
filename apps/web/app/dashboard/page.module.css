@@ -202,79 +202,23 @@
   .fileToolbar { flex-wrap: wrap; }
 }
 
-
-
-
-/* Dashboard controls */
-
-.layout {
-  color-scheme: light;
-}
-
-.accountSelect {
-  background: #ffffff;
-  color: #182238;
-  border: 1px solid #c9d8eb;
-  border-radius: 8px;
-  padding: 10px 14px;
-  font-size: 13px;
-  max-width: 100%;
-  outline: none;
-  cursor: pointer;
-}
-
-.accountSelect:focus {
-  border-color: #1769e0;
-  box-shadow: 0 0 0 3px #1769e015;
-}
-
-.accountSelect option {
-  background: #ffffff;
-  color: #182238;
-}
-
-.recent label {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 8px;
-  font-size: 13px;
-  font-weight: 500;
-}
-
-.recent button {
-  font-family: inherit;
-}
-
-.layout [role="alert"] {
-  color: #b91c1c;
-  background: #fef2f2;
-  border: 1px solid #fecaca;
-  padding: 12px 16px;
-  border-radius: 8px;
-  font-size: 13px;
-  margin: 12px 0;
-}
-
-.statIcon {
-  background: #f4f7fc;
-}
-
-.actionCard {
-  align-items: center;
-}
-
-.textLink {
-  display: inline-flex;
-  align-items: center;
-}
-
-@media (max-width: 768px) {
-  .accountSelect {
-    width: 100%;
-  }
-
-  .recent label {
-    width: 100%;
-  }
-}
+/* Live overview and cloud explorer */
+.statCard h3 { line-height: 1.2; }
+.statsNote { display: flex; flex-wrap: wrap; gap: 9px 20px; margin-top: 14px; padding: 12px 14px; background: #edf4ff; border-radius: 8px; color: #536478; font-size: 12px; }
+.statsNote strong { color: #182238; }
+.errorPanel { margin: 0 0 16px; padding: 14px 18px; border-radius: 10px; background: #fff3f2; border: 1px solid #f2c4c2; color: #9f2424; font-size: 13px; overflow-wrap: anywhere; }
+.errorPanel p { margin: 6px 0 0; line-height: 1.5; }
+.accountEmail { display: block; color: #64748b; font-size: 12px; margin-top: 4px; overflow-wrap: anywhere; }
+.successBadge, .failedBadge, .warningBadge, .neutralBadge { display: inline-flex; padding: 5px 9px; border-radius: 16px; font-size: 11px; font-weight: 600; line-height: 1.45; }
+.successBadge { color: #13764a; background: #e9f8ef; }
+.failedBadge { color: #b91c1c; background: #fff0f0; }
+.warningBadge { color: #925b00; background: #fff3d6; }
+.neutralBadge { color: #536478; background: #edf1f6; }
+.accountToolbar { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin: 0 0 14px; }
+.accountToolbar label { color: #536478; font-size: 13px; font-weight: 600; }
+.accountToolbar select { flex: 1 1 220px; max-width: 475px; min-width: 0; width: 100%; color: #182238; background: white; border: 1px solid #cfd9e7; border-radius: 8px; padding: 11px; font: 13px Arial, sans-serif; }
+.accountToolbar select:disabled { background: #f1f4f8; }
+.connectLinks { display: flex; flex-wrap: wrap; gap: 16px; margin: 0 0 18px; }
+.main button:disabled { opacity: .6; cursor: not-allowed; }
+.main a:focus-visible, .main button:focus-visible, .main select:focus-visible, .tableWrapper:focus-visible { outline: 3px solid #5896ff; outline-offset: 2px; }
+@media (max-width: 650px) { .accountToolbar select { flex-basis: 100%; } .header, .sectionHeader { flex-wrap: wrap; } }
