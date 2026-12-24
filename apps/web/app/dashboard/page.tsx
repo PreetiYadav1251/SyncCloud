@@ -29,6 +29,8 @@ type DriveResponse = {
   files: DriveFile[];
 };
 
+type HistoryStats = { running: number; completed: number; failed: number; partial: number; interrupted: number; total: number };
+
 const stats = [
   {
     title: "Connected Accounts",
@@ -80,6 +82,9 @@ function getFileIcon(file: DriveFile) {
 }
 
 export default function DashboardPage() {
+  const [historyStats, setHistoryStats] = useState<HistoryStats | null>(null);
+  const [statsError, setStatsError] = useState("");
+  const [accountsLoading, setAccountsLoading] = useState(true);
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [accountId, setAccountId] = useState("");
   const [accountError, setAccountError] = useState("");
@@ -96,17 +101,31 @@ export default function DashboardPage() {
 
   useEffect(() => {
     let active = true;
+    setAccountsLoading(true);
+    setAccountError("");
     fetch(`${API_URL}/cloud-accounts`, { cache: "no-store" })
       .then(async r => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.json(); })
-      .then(data => { if (!active) return; const list: Account[] = (data.accounts || []).filter((a: Account) => ["google_drive", "dropbox"].includes(a.provider)); setAccounts(list); setAccountId(previous => list.some(a => a.id === previous) ? previous : (list[0]?.id || "")); setLoading(false); setAccountError(""); })
-      .catch(e => { if (active) { setAccountError(e.message); setLoading(false); } });
+      .then(data => { if (!active) return; const list: Account[] = (data.accounts || []).filter((a: Account) => ["google_drive", "dropbox"].includes(a.provider)); setAccounts(list); setAccountId(previous => list.some(a => a.id === previous) ? previous : (list[0]?.id || "")); setAccountError(""); })
+      .catch(e => { if (active) { setAccountError(e.message); } })
+      .finally(() => { if (active) setAccountsLoading(false); });
     return () => { active = false; };
+  }, [accountRefresh]);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    setStatsError("");
+    setHistoryStats(null);
+    fetch(`${API_URL}/migration-history/stats`, { cache: "no-store", signal: controller.signal })
+      .then(async r => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.json(); })
+      .then((data: HistoryStats) => { if (!controller.signal.aborted) setHistoryStats(data); })
+      .catch(e => { if (!controller.signal.aborted) setStatsError(e.message); });
+    return () => controller.abort();
   }, [accountRefresh]);
 
   const [refresh, setRefresh] = useState(0);
   const fetchDriveFiles = useCallback(() => setRefresh(n => n + 1), []);
   useEffect(() => {
-    if (!accountId) return;
+    if (!accountId) { setLoading(false); setFiles([]); return; }
     const controller = new AbortController();
     setLoading(true); setError(""); setFiles([]);
     setCurrentFolder(null); setFolderHistory([{ id: null, name: provider }]);
@@ -160,11 +179,12 @@ export default function DashboardPage() {
 
       <main className={styles.main}>
         <header className={styles.header}>
-          <h2>Dashboard</h2>
+          <h1>Dashboard</h1>
+          <button className={styles.secondaryButton} onClick={() => setAccountRefresh(n => n + 1)}>Refresh dashboard</button>
         </header>
 
         <section className={styles.welcome}>
-          <h1>Welcome to SyncCloud</h1>
+          <h2>Welcome to SyncCloud</h2>
           <p>
             Manage your cloud accounts and migrations from one place.
           </p>
@@ -181,32 +201,34 @@ export default function DashboardPage() {
                 {stat.icon}
               </span>
 
-              <h2>{stat.title === "Connected Accounts" ? accounts.length : "—"}</h2>
+              <h3>{stat.title === "Connected Accounts" ? (accountsLoading || accountError ? "—" : accounts.length) : historyStats ? (stat.title === "Active Migrations" ? historyStats.running : stat.title === "Completed Migrations" ? historyStats.completed : historyStats.failed) : "—"}</h3>
               <p>{stat.title}</p>
             </div>
           ))}
         </section>
 
+        {statsError && <p role="alert">Unable to load migration statistics: {statsError}</p>}
+        {historyStats && <p className={styles.muted}>Partial success: {historyStats.partial} · Interrupted: {historyStats.interrupted}</p>}
         <section className={styles.quickActions}>
           <h2>Quick Actions</h2>
 
           <div className={styles.actionGrid}>
             <Link href="/cloud-accounts" className={styles.actionCard}>
               <span aria-hidden="true">☁</span>
-              <h3>Connect Cloud Account</h3>
-              <p>Connect and manage your cloud storage.</p>
+              <div><h3>Connect Cloud Account</h3>
+              <p>Connect and manage your cloud storage.</p></div>
             </Link>
 
             <Link href="/migration" className={styles.actionCard}>
               <span aria-hidden="true">⇄</span>
-              <h3>Start Migration</h3>
-              <p>Transfer files between cloud accounts.</p>
+              <div><h3>Start Migration</h3>
+              <p>Transfer files between cloud accounts.</p></div>
             </Link>
 
             <Link href="/migration-history" className={styles.actionCard}>
               <span aria-hidden="true">◷</span>
-              <h3>Migration History</h3>
-              <p>Track and review previous migrations.</p>
+              <div><h3>Migration History</h3>
+              <p>Track and review previous migrations.</p></div>
             </Link>
           </div>
         </section>
@@ -217,6 +239,7 @@ export default function DashboardPage() {
             <h2>{provider} Files</h2>
 
             <button
+              className={styles.secondaryButton}
               type="button"
               onClick={fetchDriveFiles}
               disabled={loading || !accountId}
@@ -226,16 +249,16 @@ export default function DashboardPage() {
           </div>
 
           <div style={{ display: "flex", gap: 12, flexWrap: "wrap", marginBottom: 16 }}>
-            <a href={`${API_URL}/auth/google/login`}>Connect Google Drive</a>
-            <a href={`${API_URL}/auth/dropbox/login`}>Connect Dropbox</a>
-            <button type="button" onClick={() => setAccountRefresh(n => n + 1)}>Reload accounts</button>
-            <label>Account: <select value={accountId} onChange={e => { setFiles([]); setLoading(true); setAccountId(e.target.value); }}>
+            <a className={styles.textLink} href={`${API_URL}/auth/google/login?return_to_app=true`}>Connect Google Drive</a>
+            <a className={styles.textLink} href={`${API_URL}/auth/dropbox/login?return_to_app=true`}>Connect Dropbox</a>
+            <button className={styles.secondaryButton} type="button" onClick={() => setAccountRefresh(n => n + 1)}>Reload accounts</button>
+            <label>Account: <select className={styles.accountSelect} value={accountId} onChange={e => { setFiles([]); setLoading(true); setAccountId(e.target.value); }}>
               {!accounts.length && <option value="">No connected accounts</option>}
               {accounts.map(a => <option key={a.id} value={a.id}>{providerName(a.provider)} — {a.account_email}</option>)}
             </select></label>
           </div>
           {accountError && <p role="alert">{accountError}</p>}
-          {!accountId && !loading && <p>Connect an account, then return here and refresh the browser.</p>}
+          {!accountId && !loading && !accountsLoading && !accountError && <p>Connect an account, then return here and refresh the browser.</p>}
           <div style={{ marginBottom: "16px" }}>
             {folderHistory.map((folder, index) => (
               <span key={`${folder.id}-${index}`}>
@@ -258,7 +281,7 @@ export default function DashboardPage() {
             ))}
           </div>
 
-          {loading && (
+          {(accountsLoading || loading) && (
             <div className={styles.emptyState}>
               <p>Loading your {provider} files...</p>
             </div>
@@ -268,13 +291,13 @@ export default function DashboardPage() {
             <div className={styles.emptyState}>
               <h3>Unable to load {provider} files</h3>
               <p>{error}</p>
-              <button type="button" onClick={fetchDriveFiles}>
+              <button className={styles.secondaryButton} type="button" onClick={fetchDriveFiles}>
                 Try Again
               </button>
             </div>
           )}
 
-          {accountId && !loading && !error && (
+          {accountId && !accountsLoading && !loading && !error && (
             <>
               <p style={{ marginBottom: "12px" }}>
                 {visibleFiles.length} items
@@ -289,6 +312,7 @@ export default function DashboardPage() {
               ) : (
                 <div style={{ overflowX: "auto" }}>
                   <table
+                    className={styles.fileTable}
                     style={{
                       width: "100%",
                       borderCollapse: "collapse",
