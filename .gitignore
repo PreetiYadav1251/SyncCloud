@@ -43,3 +43,17 @@ yarn-error.log*
 
 __pycache__/
 node_modules/
+
+
+
+.venv/
+venv/
+node_modules/
+.next/
+__pycache__/
+*.pyc
+.env
+.env.*
+!.env.example
+credentials.json
+client_secret*.json
