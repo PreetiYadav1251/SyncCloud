@@ -95,7 +95,6 @@
 //   );
 // }
 
-
 "use client";
 
 import { useEffect, useState } from "react";
@@ -103,36 +102,47 @@ import Link from "next/link";
 import styles from "./page.module.css";
 
 export default function Home() {
-  const [backendStatus, setBackendStatus] = useState("Checking...");
+  const [backendStatus, setBackendStatus] = useState<
+    "checking" | "online" | "offline"
+  >("checking");
 
-useEffect(() => {
-  const checkBackend = async () => {
-    try {
-      const apiUrl = process.env.NEXT_PUBLIC_API_URL;
+  // ============================================================
+  // CHECK BACKEND CONNECTION
+  // ============================================================
 
-      if (!apiUrl) {
+  useEffect(() => {
+    const checkBackend = async () => {
+      try {
+        const apiUrl = process.env.NEXT_PUBLIC_API_URL;
+
+        if (!apiUrl) {
+          setBackendStatus("offline");
+          return;
+        }
+
+        const response = await fetch(`${apiUrl}/health`, {
+          cache: "no-store",
+        });
+
+        if (!response.ok) {
+          setBackendStatus("offline");
+          return;
+        }
+
+        setBackendStatus("online");
+      } catch {
         setBackendStatus("offline");
-        return;
       }
+    };
 
-      const response = await fetch(`${apiUrl}/health`);
-
-      if (!response.ok) {
-        setBackendStatus("offline");
-        return;
-      }
-
-      setBackendStatus("online");
-    } catch {
-      setBackendStatus("offline");
-    }
-  };
-
-  checkBackend();
-}, []);
+    checkBackend();
+  }, []);
 
   return (
     <main className={styles.container}>
+
+      {/* ================= NAVBAR ================= */}
+
       <nav className={styles.navbar}>
         <div className={styles.logo}>
           <span className={styles.logoIcon}>☁</span>
@@ -140,26 +150,37 @@ useEffect(() => {
         </div>
 
         <div className={styles.navLinks}>
-          <a href="#">Home</a>
-          <a href="#">Clouds</a>
-          <a href="#">Transfers</a>
-          <a href="#">About</a>
+          <Link href="/">Home</Link>
+          <a href="#clouds">Clouds</a>
+          <a href="#transfers">Transfers</a>
+          <a href="#features">About</a>
         </div>
 
         <div className={styles.navActions}>
-          <Link href="/login" className={styles.loginButton}>
-          Log in
+          <Link
+            href="/login"
+            className={styles.loginButton}
+          >
+            Log in
           </Link>
 
-          <Link href="/register" className={styles.primaryButton}>
+          <Link
+            href="/register"
+            className={styles.primaryButton}
+          >
             Register →
           </Link>
-          </div>
+        </div>
       </nav>
+
+      {/* ================= HERO SECTION ================= */}
 
       <section className={styles.hero}>
         <div className={styles.heroContent}>
-          <p className={styles.badge}>☁ One place for all your clouds</p>
+
+          <p className={styles.badge}>
+            ☁ One place for all your clouds
+          </p>
 
           <h1>
             Manage all your
@@ -168,80 +189,129 @@ useEffect(() => {
           </h1>
 
           <p className={styles.description}>
-            Connect your cloud storage accounts, manage files, and transfer
-            data between different cloud services from a single platform.
+            Connect your cloud storage accounts, manage files,
+            and transfer data between different cloud services
+            from a single platform.
           </p>
 
-          <p>
+          {/* ================= BACKEND STATUS ================= */}
+
+          <p role="status">
             Backend Status:{" "}
             <strong>
-              {backendStatus === "Connected"
+              {backendStatus === "online"
                 ? "🟢 Connected"
-                : `🟡 ${backendStatus}`}
+                : backendStatus === "offline"
+                ? "🔴 Offline"
+                : "🟡 Checking..."}
             </strong>
           </p>
 
-          <div className={styles.heroActions}>
-            <button className={styles.primaryButton}>
-              Get Started →
-            </button>
+          {/* ================= HERO BUTTONS ================= */}
 
-            <button className={styles.secondaryButton}>
+          <div className={styles.heroActions}>
+            <Link
+              href="/register"
+              className={styles.primaryButton}
+            >
+              Get Started →
+            </Link>
+
+            <a
+              href="#features"
+              className={styles.secondaryButton}
+            >
               Explore Features
-            </button>
+            </a>
           </div>
         </div>
 
+        {/* ================= CLOUD CARD ================= */}
+
         <div className={styles.heroVisual}>
           <div className={styles.cloudCard}>
-            <div className={styles.cloudIcon}>☁</div>
+
+            <div className={styles.cloudIcon}>
+              ☁
+            </div>
 
             <h3>Your clouds, connected.</h3>
 
-            <p>Google Drive · OneDrive · Dropbox · More</p>
+            <p>
+              Google Drive · Dropbox · More coming soon
+            </p>
 
             <div className={styles.storageBar}>
               <div className={styles.storageProgress}></div>
             </div>
 
             <div className={styles.storageInfo}>
-              <span>Cloud Storage</span>
+              <span>Example Cloud Storage</span>
               <span>68%</span>
             </div>
+
           </div>
         </div>
       </section>
 
-      <section className={styles.features}>
-        <div className={styles.feature}>
-          <div className={styles.featureIcon}>🔗</div>
+      {/* ================= FEATURES SECTION ================= */}
+
+      <section
+        id="features"
+        className={styles.features}
+      >
+
+        {/* CONNECT CLOUDS */}
+
+        <div
+          id="clouds"
+          className={styles.feature}
+        >
+          <div className={styles.featureIcon}>
+            🔗
+          </div>
 
           <h3>Connect Clouds</h3>
 
           <p>
-            Connect multiple cloud storage services to SyncCloud.
+            Connect multiple cloud storage accounts
+            to SyncCloud and manage them from one place.
           </p>
         </div>
 
-        <div className={styles.feature}>
-          <div className={styles.featureIcon}>↔️</div>
+        {/* TRANSFER FILES */}
+
+        <div
+          id="transfers"
+          className={styles.feature}
+        >
+          <div className={styles.featureIcon}>
+            ↔️
+          </div>
 
           <h3>Transfer Files</h3>
 
           <p>
-            Move or copy files between your connected cloud accounts.
+            Copy files between your connected Google Drive
+            and Dropbox accounts.
           </p>
         </div>
 
+        {/* MANAGE FILES */}
+
         <div className={styles.feature}>
-          <div className={styles.featureIcon}>📁</div>
+          <div className={styles.featureIcon}>
+            📁
+          </div>
 
           <h3>Manage Files</h3>
 
           <p>
-            Browse, organize, rename, download and manage your files.
+            Browse your cloud files and folders, view file
+            information and select files for migration.
           </p>
         </div>
+
       </section>
     </main>
   );

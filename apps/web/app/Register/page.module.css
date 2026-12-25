@@ -92,3 +92,11 @@
   .heading h2 { font-size: 25px; }
   .brandContent h1 { font-size: 30px; }
 }
+.primary:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+.primary:disabled:hover {
+  background: #1769e0;
+}

@@ -251,3 +251,30 @@
     grid-template-columns: 1fr;
   }
 }
+
+.loginButton,
+.signupButton,
+.primaryButton,
+.secondaryButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+  transition: background 0.2s ease;
+}
+
+.primaryButton:hover,
+.signupButton:hover {
+  background: #0d58c5;
+  color: white;
+}
+
+.secondaryButton:hover,
+.loginButton:hover {
+  background: #eaf3ff;
+}
+
+.features,
+.feature {
+  scroll-margin-top: 30px;
+}

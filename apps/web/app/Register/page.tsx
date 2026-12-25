@@ -3,6 +3,8 @@
 import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import styles from "./page.module.css";
+import { useRouter } from "next/navigation";
+import { createClient } from "../../lib/supabase/client";
 
 export default function RegisterPage() {
   const [name, setName] = useState("");
@@ -13,36 +15,142 @@ export default function RegisterPage() {
   const [showConfirm, setShowConfirm] = useState(false);
   const [errors, setErrors] = useState({ name: "", email: "", password: "", confirmPassword: "" });
   const [message, setMessage] = useState("");
+  const router = useRouter();
+  const [loading, setLoading] = useState(false);
 
-  function handleRegister(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setMessage("");
-    const emailInput = event.currentTarget.elements.namedItem("email");
-    const next = {
-      name: !name.trim() ? "Enter your full name." : "",
-      email: !email.trim()
-        ? "Enter your email address."
-        : emailInput instanceof HTMLInputElement && emailInput.validity.typeMismatch
-          ? "Enter a valid email address."
-          : "",
-      password: password.length < 8 ? "Use at least 8 characters." : "",
-      confirmPassword: !confirmPassword ? "Confirm your password." : confirmPassword !== password ? "Passwords do not match." : "",
-    };
-    setErrors(next);
-    const invalidField = Object.keys(next).find(key => next[key as keyof typeof next]);
-    if (invalidField) {
-      const input = event.currentTarget.elements.namedItem(invalidField);
-      if (input instanceof HTMLInputElement) input.focus();
+  // function handleRegister(event: FormEvent<HTMLFormElement>) {
+  //   event.preventDefault();
+  //   setMessage("");
+  //   const emailInput = event.currentTarget.elements.namedItem("email");
+  //   const next = {
+  //     name: !name.trim() ? "Enter your full name." : "",
+  //     email: !email.trim()
+  //       ? "Enter your email address."
+  //       : emailInput instanceof HTMLInputElement && emailInput.validity.typeMismatch
+  //         ? "Enter a valid email address."
+  //         : "",
+  //     password: password.length < 8 ? "Use at least 8 characters." : "",
+  //     confirmPassword: !confirmPassword ? "Confirm your password." : confirmPassword !== password ? "Passwords do not match." : "",
+  //   };
+  //   setErrors(next);
+  //   const invalidField = Object.keys(next).find(key => next[key as keyof typeof next]);
+  //   if (invalidField) {
+  //     const input = event.currentTarget.elements.namedItem(invalidField);
+  //     if (input instanceof HTMLInputElement) input.focus();
+  //     return;
+  //   }
+
+  //   // Only client-side validation. No account is created until the backend is connected.
+  //   setPassword("");
+  //   setConfirmPassword("");
+  //   setShowPassword(false);
+  //   setShowConfirm(false);
+  //   setMessage("Form validation passed. Registration is not available yet; no account was created and no credentials were sent.");
+  // }
+
+  async function handleRegister(
+  event: FormEvent<HTMLFormElement>
+) {
+  event.preventDefault();
+
+  if (loading) return;
+
+  setMessage("");
+
+  const emailInput =
+    event.currentTarget.elements.namedItem("email");
+
+  const next = {
+    name: !name.trim()
+      ? "Enter your full name."
+      : "",
+
+    email: !email.trim()
+      ? "Enter your email address."
+      : emailInput instanceof HTMLInputElement &&
+        emailInput.validity.typeMismatch
+      ? "Enter a valid email address."
+      : "",
+
+    password: password.length < 8
+      ? "Use at least 8 characters."
+      : "",
+
+    confirmPassword: !confirmPassword
+      ? "Confirm your password."
+      : confirmPassword !== password
+      ? "Passwords do not match."
+      : "",
+  };
+
+  setErrors(next);
+
+  const invalidField = Object.keys(next).find(
+    key => next[key as keyof typeof next]
+  );
+
+  if (invalidField) {
+    const input =
+      event.currentTarget.elements.namedItem(
+        invalidField
+      );
+
+    if (input instanceof HTMLInputElement) {
+      input.focus();
+    }
+
+    return;
+  }
+
+  setLoading(true);
+
+  try {
+    const supabase = createClient();
+
+    const { data, error } =
+      await supabase.auth.signUp({
+        email: email.trim(),
+        password,
+
+        options: {
+          data: {
+            full_name: name.trim(),
+          },
+
+          emailRedirectTo:
+            `${window.location.origin}/auth/callback`,
+        },
+      });
+
+    if (error) {
+      setMessage(error.message);
       return;
     }
 
-    // Only client-side validation. No account is created until the backend is connected.
     setPassword("");
     setConfirmPassword("");
     setShowPassword(false);
     setShowConfirm(false);
-    setMessage("Form validation passed. Registration is not available yet; no account was created and no credentials were sent.");
+
+    if (data.session) {
+      router.replace("/dashboard");
+      router.refresh();
+      return;
+    }
+
+    setMessage(
+      "Check your email for a confirmation link. " +
+      "After confirming your email, you can log in."
+    );
+
+  } catch {
+    setMessage(
+      "Unable to register. Please try again."
+    );
+  } finally {
+    setLoading(false);
   }
+}
 
   return (
     <main className={styles.page}>
@@ -63,10 +171,12 @@ export default function RegisterPage() {
             <h2>Create account</h2>
             <p>Get started with SyncCloud.</p>
           </header>
-          <div className={styles.notice} role="status">
+          {/* <div className={styles.notice} role="status">
             <strong>Authentication not connected</strong>
             <p>Development mode. Use test inputs only; account creation is not available yet.</p>
-          </div>
+          </div> */}
+
+
 
           <form onSubmit={handleRegister} noValidate>
             <div className={styles.inputGroup}>
@@ -108,7 +218,8 @@ export default function RegisterPage() {
               </div>
               {errors.confirmPassword && <p id="confirm-error" className={styles.fieldError} role="alert">{errors.confirmPassword}</p>}
             </div>
-            <button type="submit" className={styles.primary}>Validate registration form</button>
+            {/* <button type="submit" className={styles.primary}>Validate registration form</button> */}
+            <button type="submit" className={styles.primary} disabled={loading}> {loading ? "Creating account..." : "Create account"} </button>
             {message && <p className={styles.message} role="status">{message}</p>}
           </form>
 

@@ -4,37 +4,113 @@ import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import styles from "./page.module.css";
 
+import { useRouter } from "next/navigation";
+import { createClient } from "../../lib/supabase/client";
+
 export default function LoginPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [errors, setErrors] = useState({ email: "", password: "" });
   const [message, setMessage] = useState("");
+  const router = useRouter();
+  const [loading, setLoading] = useState(false);
 
-  function handleLogin(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setMessage("");
-    const emailInput = event.currentTarget.elements.namedItem("email");
-    const next = {
-      email: !email.trim()
-        ? "Enter your email address."
-        : emailInput instanceof HTMLInputElement && emailInput.validity.typeMismatch
-          ? "Enter a valid email address."
-          : "",
-      password: !password ? "Enter your password." : "",
-    };
-    setErrors(next);
-    if (next.email || next.password) {
-      const input = event.currentTarget.elements.namedItem(next.email ? "email" : "password");
-      if (input instanceof HTMLInputElement) input.focus();
+  // function handleLogin(event: FormEvent<HTMLFormElement>) {
+  //   event.preventDefault();
+  //   setMessage("");
+  //   const emailInput = event.currentTarget.elements.namedItem("email");
+  //   const next = {
+  //     email: !email.trim()
+  //       ? "Enter your email address."
+  //       : emailInput instanceof HTMLInputElement && emailInput.validity.typeMismatch
+  //         ? "Enter a valid email address."
+  //         : "",
+  //     password: !password ? "Enter your password." : "",
+  //   };
+  //   setErrors(next);
+  //   if (next.email || next.password) {
+  //     const input = event.currentTarget.elements.namedItem(next.email ? "email" : "password");
+  //     if (input instanceof HTMLInputElement) input.focus();
+  //     return;
+  //   }
+
+  //   // Only client-side validation. No authentication API exists in the supplied backend.
+  //   setPassword("");
+  //   setShowPassword(false);
+  //   setMessage("Form validation passed. Sign-in is not available yet; no credentials were sent.");
+  // }
+
+  async function handleLogin(
+  event: FormEvent<HTMLFormElement>
+) {
+  event.preventDefault();
+
+  if (loading) return;
+
+  setMessage("");
+
+  const emailInput =
+    event.currentTarget.elements.namedItem("email");
+
+  const next = {
+    email: !email.trim()
+      ? "Enter your email address."
+      : emailInput instanceof HTMLInputElement &&
+        emailInput.validity.typeMismatch
+      ? "Enter a valid email address."
+      : "",
+
+    password: !password
+      ? "Enter your password."
+      : "",
+  };
+
+  setErrors(next);
+
+  if (next.email || next.password) {
+    const input =
+      event.currentTarget.elements.namedItem(
+        next.email ? "email" : "password"
+      );
+
+    if (input instanceof HTMLInputElement) {
+      input.focus();
+    }
+
+    return;
+  }
+
+  setLoading(true);
+
+  try {
+    const supabase = createClient();
+
+    const { error } =
+      await supabase.auth.signInWithPassword({
+        email: email.trim(),
+        password,
+      });
+
+    if (error) {
+      setMessage(error.message);
       return;
     }
 
-    // Only client-side validation. No authentication API exists in the supplied backend.
     setPassword("");
     setShowPassword(false);
-    setMessage("Form validation passed. Sign-in is not available yet; no credentials were sent.");
+
+    router.replace("/dashboard");
+    router.refresh();
+
+  } catch {
+    setMessage(
+      "Unable to sign in. Please try again."
+    );
+  } finally {
+    setLoading(false);
   }
+}
 
   return (
     <main className={styles.page}>
@@ -56,10 +132,10 @@ export default function LoginPage() {
             <p>Log in to your SyncCloud account.</p>
           </header>
 
-          <div className={styles.notice} role="status">
+          {/* <div className={styles.notice} role="status">
             <strong>Authentication not connected</strong>
             <p>Development mode. Use test inputs only; account login is not available yet.</p>
-          </div>
+          </div> */}
 
           <form onSubmit={handleLogin} noValidate>
             <div className={styles.inputGroup}>
@@ -82,7 +158,8 @@ export default function LoginPage() {
               </div>
               {errors.password && <p className={styles.fieldError} id="password-error" role="alert">{errors.password}</p>}
             </div>
-            <button type="submit" className={styles.primary}>Validate login form</button>
+            {/* <button type="submit" className={styles.primary}>Validate login form</button> */}
+            <button type="submit" className={styles.primary} disabled={loading}> {loading ? "Signing in..." : "Log in"} </button>
             {message && <p className={styles.message} role="status">{message}</p>}
           </form>
 
