@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import Sidebar from "../components/Sidebar";
+import CloudProviderLogo from "../components/CloudProviderLogo";
 import styles from "./page.module.css";
 import { useCallback, useEffect, useState } from "react";
 import { apiFetch } from "../../lib/api";
@@ -33,40 +34,30 @@ const providers = [
   {
     id: "google_drive",
     name: "Google Drive",
-    icon: "GD",
-    color: "#18844b",
     available: true,
     description: "Google Drive files and folders",
   },
   {
     id: "dropbox",
     name: "Dropbox",
-    icon: "DB",
-    color: "#0061ff",
     available: true,
     description: "Dropbox files and folders",
   },
   {
     id: "onedrive",
     name: "OneDrive",
-    icon: "OD",
-    color: "#0078d4",
     available: false,
     description: "Microsoft OneDrive storage",
   },
   {
     id: "box",
     name: "Box",
-    icon: "BX",
-    color: "#0057d9",
     available: false,
     description: "Box cloud file storage",
   },
   {
     id: "sharefile",
     name: "ShareFile",
-    icon: "SF",
-    color: "#6355a5",
     available: false,
     description: "ShareFile cloud file storage",
   },
@@ -547,13 +538,10 @@ export default function CloudAccountsPage() {
                 key={provider.id}
               >
                 <div className={styles.providerTop}>
-                  <span
+                  <CloudProviderLogo
+                    provider={provider.id}
                     className={styles.providerIcon}
-                    style={{ color: provider.color }}
-                    aria-hidden="true"
-                  >
-                    {provider.icon}
-                  </span>
+                  />
 
                   <span
                     className={
@@ -670,11 +658,6 @@ export default function CloudAccountsPage() {
               </div>
             ) : (
               accounts.map((account) => {
-                const provider = providers.find(
-                  (item) =>
-                    item.id === account.provider
-                );
-
                 const quota = quotas[account.id];
 
                 const verified =
@@ -717,17 +700,10 @@ export default function CloudAccountsPage() {
                     {/* ACCOUNT IDENTITY */}
 
                     <div className={styles.accountTop}>
-                      <span
+                      <CloudProviderLogo
+                        provider={account.provider}
                         className={styles.providerIcon}
-                        style={{
-                          color:
-                            provider?.color ||
-                            "#64748b",
-                        }}
-                        aria-hidden="true"
-                      >
-                        {provider?.icon || "CL"}
-                      </span>
+                      />
 
                       <div
                         className={

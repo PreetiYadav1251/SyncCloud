@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import Sidebar from "../components/Sidebar";
+import CloudProviderLabel from "../components/CloudProviderLabel";
 import styles from "./page.module.css";
 
 import { authenticatedFetch } from "../../lib/api";
@@ -266,8 +267,8 @@ export default function DashboardPage() {
                 <thead><tr><th scope="col">Source</th><th scope="col">Destination</th><th scope="col">Files copied</th><th scope="col">Transferred</th><th scope="col">Status</th><th scope="col">Started</th></tr></thead>
                 <tbody>{recentJobs.map(job => (
                   <tr key={job.id}>
-                    <td><strong>{providerName(job.source_provider)}</strong><span className={styles.accountEmail}>{job.source_email}</span></td>
-                    <td><strong>{providerName(job.destination_provider)}</strong><span className={styles.accountEmail}>{job.destination_email}</span></td>
+                    <td><strong><CloudProviderLabel provider={job.source_provider}>{providerName(job.source_provider)}</CloudProviderLabel></strong><span className={styles.accountEmail}>{job.source_email}</span></td>
+                    <td><strong><CloudProviderLabel provider={job.destination_provider}>{providerName(job.destination_provider)}</CloudProviderLabel></strong><span className={styles.accountEmail}>{job.destination_email}</span></td>
                     <td>{metric(job.successful_files)} / {metric(job.total_files)}</td>
                     <td className={styles.fileSize}>{typeof job.total_bytes === "number" && Number.isFinite(job.total_bytes) && job.total_bytes >= 0 ? (job.total_bytes / 1048576).toFixed(2) + " MiB" : "—"}</td>
                     <td><span className={badgeClass(job.status)}>{statusLabel(job.status)}</span></td>
@@ -280,7 +281,7 @@ export default function DashboardPage() {
 
         <section className={styles.recent}>
           <div className={styles.sectionHeader}>
-            <div><h2>{provider} Files</h2><p className={styles.sectionDescription}>Browse your existing files and folders.</p></div>
+            <div><h2>{account ? <CloudProviderLabel provider={account.provider} size={25}>{provider} Files</CloudProviderLabel> : "Cloud Files"}</h2><p className={styles.sectionDescription}>Browse your existing files and folders.</p></div>
             <button type="button" className={styles.secondaryButton} onClick={() => setFileRefresh(n => n + 1)} disabled={loadingFiles || !accountId || accountLoading || !!accountError}>{loadingFiles ? "Loading…" : "↻ Refresh files"}</button>
           </div>
           <div className={styles.accountToolbar}>
@@ -293,8 +294,8 @@ export default function DashboardPage() {
             <Link href="/cloud-accounts" className={styles.textLink}>Manage accounts →</Link>
           </div>
           <div className={styles.connectLinks}>
-            <Link className={styles.textLink} href="/cloud-accounts">Connect Google Drive</Link>
-            <Link className={styles.textLink} href="/cloud-accounts">Connect Dropbox</Link>
+            <Link className={styles.textLink} href="/cloud-accounts"><CloudProviderLabel provider="google_drive">Connect Google Drive</CloudProviderLabel></Link>
+            <Link className={styles.textLink} href="/cloud-accounts"><CloudProviderLabel provider="dropbox">Connect Dropbox</CloudProviderLabel></Link>
           </div>
 
           {accountLoading ? <div className={styles.emptyState} role="status"><span className={styles.spinner} aria-hidden="true" /><p>Loading accounts…</p></div>

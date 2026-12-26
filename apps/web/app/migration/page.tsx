@@ -3,6 +3,7 @@
 import { useEffect, useState, useRef } from "react";
 import Link from "next/link";
 import Sidebar from "../components/Sidebar";
+import CloudProviderLabel from "../components/CloudProviderLabel";
 import styles from "./page.module.css";
 import { authenticatedFetch } from "../../lib/api";
 
@@ -201,7 +202,7 @@ export default function MigrationPage() {
               <div className={styles.cloudFlow}>
                 <div className={styles.cloudBox}>
                   <span className={styles.eyebrow}>SOURCE</span>
-                  <label htmlFor="source">Source cloud account</label>
+                  <label htmlFor="source">{src ? <CloudProviderLabel provider={src.provider} size={24}>Source cloud account</CloudProviderLabel> : "Source cloud account"}</label>
                   <select id="source" value={source} disabled={locked || accountLoading || !!accountError} onChange={e => chooseSource(e.target.value)}>
                     <option value="">{accountLoading ? "Loading accounts…" : "Select source"}</option>
                     {accounts.map(a => <option key={a.id} value={a.id}>{name(a.provider)} — {a.account_email}</option>)}
@@ -210,7 +211,7 @@ export default function MigrationPage() {
                 <span className={styles.arrow} aria-hidden="true">→</span>
                 <div className={styles.cloudBox}>
                   <span className={styles.eyebrow}>DESTINATION</span>
-                  <label htmlFor="destination">Destination cloud account</label>
+                  <label htmlFor="destination">{dst ? <CloudProviderLabel provider={dst.provider} size={24}>Destination cloud account</CloudProviderLabel> : "Destination cloud account"}</label>
                   <select id="destination" disabled={locked || !src || accountLoading || !!accountError} value={destination} onChange={e => { setDestination(e.target.value); setReview(false); setResults([]); }}>
                     <option value="">Select destination</option>
                     {accounts.filter(a => a.id !== source).map(a => <option key={a.id} value={a.id}>{name(a.provider)} — {a.account_email}</option>)}
@@ -252,8 +253,8 @@ export default function MigrationPage() {
             <section className={styles.card}>
               <h2>Migration summary</h2>
               <dl className={styles.summary}>
-                <div><dt>Source</dt><dd>{src ? `${name(src.provider)} — ${src.account_email}` : "Not selected"}</dd></div>
-                <div><dt>Destination</dt><dd>{dst ? `${name(dst.provider)} — ${dst.account_email}` : "Not selected"}</dd></div>
+                <div><dt>Source</dt><dd>{src ? <CloudProviderLabel provider={src.provider}>{name(src.provider)} — {src.account_email}</CloudProviderLabel> : "Not selected"}</dd></div>
+                <div><dt>Destination</dt><dd>{dst ? <CloudProviderLabel provider={dst.provider}>{name(dst.provider)} — {dst.account_email}</CloudProviderLabel> : "Not selected"}</dd></div>
                 <div><dt>Files selected</dt><dd>{selected.length}</dd></div>
                 <div><dt>Known file size</dt><dd>{size(knownBytes)}{unknownSizes > 0 ? ` + ${unknownSizes} unknown` : ""}</dd></div>
                 <div><dt>Transfer type</dt><dd>Copy</dd></div>

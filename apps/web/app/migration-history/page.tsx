@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState, useRef } from "react";
 import Sidebar from "../components/Sidebar";
+import CloudProviderLabel from "../components/CloudProviderLabel";
 import styles from "./page.module.css";
 
 const API = (process.env.NEXT_PUBLIC_API_URL?.trim() || "http://localhost:8000").replace(/\/+$/, "");
@@ -284,8 +285,8 @@ export default function MigrationHistoryPage() {
                   {visible.map(j => (
                     <tr key={j.id}>
                       <td><strong title={j.id} className={styles.idText}>{j.id.slice(0, 8)}</strong></td>
-                      <td><strong>{provider(j.source_provider)}</strong><span className={styles.subtext}>{j.source_email}</span></td>
-                      <td><strong>{provider(j.destination_provider)}</strong><span className={styles.subtext}>{j.destination_email}</span></td>
+                      <td><strong><CloudProviderLabel provider={j.source_provider}>{provider(j.source_provider)}</CloudProviderLabel></strong><span className={styles.subtext}>{j.source_email}</span></td>
+                      <td><strong><CloudProviderLabel provider={j.destination_provider}>{provider(j.destination_provider)}</CloudProviderLabel></strong><span className={styles.subtext}>{j.destination_email}</span></td>
                       <td>{displayNumber(j.successful_files)} / {displayNumber(j.total_files)}</td>
                       <td>{mib(j.total_bytes)}</td>
                       <td><span className={badgeClass(j.status)}>{label(j.status)}</span></td>
@@ -318,8 +319,8 @@ export default function MigrationHistoryPage() {
               <>
                 <div className={styles.detailMeta}>
                   <div><span>Status</span><strong className={badgeClass(detail.migration.status)}>{label(detail.migration.status)}</strong></div>
-                  <div><span>Source</span><strong>{provider(detail.migration.source_provider)}</strong><small>{detail.migration.source_email}</small></div>
-                  <div><span>Destination</span><strong>{provider(detail.migration.destination_provider)}</strong><small>{detail.migration.destination_email}</small></div>
+                  <div><span>Source</span><strong><CloudProviderLabel provider={detail.migration.source_provider}>{provider(detail.migration.source_provider)}</CloudProviderLabel></strong><small>{detail.migration.source_email}</small></div>
+                  <div><span>Destination</span><strong><CloudProviderLabel provider={detail.migration.destination_provider}>{provider(detail.migration.destination_provider)}</CloudProviderLabel></strong><small>{detail.migration.destination_email}</small></div>
                   <div><span>Started</span><strong>{date(detail.migration.started_at)}</strong></div>
                   <div><span>Completed at</span><strong>{date(detail.migration.completed_at)}</strong></div>
                   <div><span>Duration</span><strong>{duration(detail.migration)}</strong></div>
