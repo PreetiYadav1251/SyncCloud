@@ -5,6 +5,7 @@ import { useEffect, useState, useRef } from "react";
 import Sidebar from "../components/Sidebar";
 import CloudProviderLabel from "../components/CloudProviderLabel";
 import styles from "./page.module.css";
+import { authenticatedFetch } from "../../lib/api";
 
 const API = (process.env.NEXT_PUBLIC_API_URL?.trim() || "http://localhost:8000").replace(/\/+$/, "");
 type Job = {
@@ -61,7 +62,7 @@ function badgeClass(status: string) {
 }
 
 async function get<T>(path: string, signal: AbortSignal): Promise<T> {
-  const r = await fetch(API + path, { cache: "no-store", signal });
+  const r = await authenticatedFetch(path, { cache: "no-store", signal });
   if (!r.ok) throw new Error(`Request failed (${r.status})`);
   return r.json();
 }

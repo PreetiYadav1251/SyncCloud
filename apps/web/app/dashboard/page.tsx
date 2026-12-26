@@ -35,7 +35,7 @@ type Job = {
 };
 type FileResult = { accountId: string; revision: number; files: DriveFile[]; error: string };
 
-const providerName = (p: string) => p === "dropbox" ? "Dropbox" : p === "google_drive" ? "Google Drive" : p;
+const providerName = (p: string) => p === "dropbox" ? "Dropbox" : p === "google_drive" ? "Google Drive" : p === "box" ? "Box" : p;
 const statusLabel = (s: string) => ({
   completed: "Completed", partial: "Partial success", failed: "Failed",
   running: "Running / unconfirmed", interrupted: "Interrupted",
@@ -106,7 +106,7 @@ export default function DashboardPage() {
       .then(data => {
         if (!Array.isArray(data.accounts)) throw new Error("Invalid account response");
         if (c.signal.aborted) return;
-        const list = data.accounts.filter(a => ["google_drive", "dropbox"].includes(a.provider));
+        const list = data.accounts.filter(a => ["google_drive", "dropbox", "box"].includes(a.provider));
         setAccounts(list);
         setAccountId(previous => list.some(a => a.id === previous) ? previous : (list[0]?.id || ""));
       })
@@ -296,6 +296,7 @@ export default function DashboardPage() {
           <div className={styles.connectLinks}>
             <Link className={styles.textLink} href="/cloud-accounts"><CloudProviderLabel provider="google_drive">Connect Google Drive</CloudProviderLabel></Link>
             <Link className={styles.textLink} href="/cloud-accounts"><CloudProviderLabel provider="dropbox">Connect Dropbox</CloudProviderLabel></Link>
+            <Link className={styles.textLink} href="/cloud-accounts"><CloudProviderLabel provider="box">Connect Box</CloudProviderLabel></Link>
           </div>
 
           {accountLoading ? <div className={styles.emptyState} role="status"><span className={styles.spinner} aria-hidden="true" /><p>Loading accounts…</p></div>

@@ -15,8 +15,16 @@ type FileItem = { id: string; file_name: string; is_folder: boolean; file_size: 
 type Result = { file_id: string; status: string; file_name?: string; error?: string; web_url?: string };
 type ApiResponse = { detail?: unknown; message?: string; success?: boolean; accounts?: Account[]; files?: FileItem[]; results?: Result[] };
 
-const name = (p: string) => p === "dropbox" ? "Dropbox" : "Google Drive";
-const supported = (p: string) => p === "google_drive" || p === "dropbox";
+const name = (p: string) => p === "google_drive" ? "Google Drive" : p === "dropbox" ? "Dropbox" : p === "box" ? "Box" : p;
+const supported = (p: string) => ["google_drive", "dropbox", "box"].includes(p);
+function routeProvider(p: string): string {
+  switch (p) {
+    case "google_drive": return "google";
+    case "dropbox": return "dropbox";
+    case "box": return "box";
+    default: throw new Error(`Unsupported cloud provider: ${p}`);
+  }
+}
 const eligible = (f: FileItem) => !f.is_folder && (f.file_size ?? 0) <= MAX_FILE_SIZE;
 const size = (n: number | null) => n == null ? "Unknown size" : n >= 1024 ** 2 ? (n / 1024 ** 2).toFixed(2) + " MiB" : n >= 1024 ? (n / 1024).toFixed(1) + " KiB" : n + " B";
 const errorText = (e: unknown) => e instanceof Error ? e.message : "Unexpected error";
@@ -140,7 +148,7 @@ export default function MigrationPage() {
     setError("");
     setResults([]);
     try {
-      const route = `${src.provider === "google_drive" ? "google" : "dropbox"}-to-${dst.provider === "google_drive" ? "google" : "dropbox"}`;
+      const route = `${routeProvider(src.provider)}-to-${routeProvider(dst.provider)}`;
       const data = await read(await authenticatedFetch(`/migration/${route}`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },

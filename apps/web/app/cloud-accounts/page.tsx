@@ -52,7 +52,7 @@ const providers = [
   {
     id: "box",
     name: "Box",
-    available: false,
+    available: true,
     description: "Box cloud file storage",
   },
   {
@@ -189,13 +189,14 @@ export default function CloudAccountsPage() {
   }, [load]);
 
   // ==========================================================
-  // CONNECT GOOGLE DRIVE OR DROPBOX
+  // CONNECT GOOGLE DRIVE, DROPBOX OR BOX
   // ==========================================================
 
   async function connect(provider: string) {
     if (
       provider !== "google_drive" &&
-      provider !== "dropbox"
+      provider !== "dropbox" &&
+      provider !== "box"
     ) {
       return;
     }
@@ -208,7 +209,9 @@ export default function CloudAccountsPage() {
       const providerPath =
         provider === "google_drive"
           ? "google"
-          : "dropbox";
+          : provider === "box"
+            ? "box"
+            : "dropbox";
 
       const data = await api(
         `/auth/${providerPath}/login?return_to_app=true`
@@ -233,8 +236,10 @@ export default function CloudAccountsPage() {
       const allowedHost =
         provider === "google_drive"
           ? target.hostname === "accounts.google.com"
-          : target.hostname === "www.dropbox.com" ||
-            target.hostname === "dropbox.com";
+          : provider === "box"
+            ? target.hostname === "account.box.com"
+            : target.hostname === "www.dropbox.com" ||
+              target.hostname === "dropbox.com";
 
       if (
         target.protocol !== "https:" ||
@@ -652,7 +657,7 @@ export default function CloudAccountsPage() {
                 <h3>No cloud accounts connected</h3>
 
                 <p>
-                  Choose Google Drive or Dropbox above
+                  Choose Google Drive, Dropbox or Box above
                   to link an account.
                 </p>
               </div>
@@ -842,6 +847,7 @@ export default function CloudAccountsPage() {
                           ![
                             "google_drive",
                             "dropbox",
+                            "box",
                           ].includes(account.provider)
                         }
                         onClick={() =>
