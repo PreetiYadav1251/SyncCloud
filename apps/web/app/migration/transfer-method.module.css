@@ -1,0 +1,35 @@
+.options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  padding: 0;
+  margin: 18px 0 12px;
+  min-width: 0;
+  border: 0;
+}
+.option {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  border: 1px solid #dfe6ef;
+  border-radius: 10px;
+  padding: 15px;
+  background: #f8fafd;
+  min-width: 0;
+  cursor: pointer;
+  transition: border-color .2s ease, background-color .2s ease;
+}
+.selected { border-color: #1769e0; background: #edf5ff; }
+.option input { margin-top: 4px; accent-color: #1769e0; flex-shrink: 0; width: 16px; height: 16px; }
+.optionIcon { display: flex; align-items: center; justify-content: center; width: 32px; height: 32px; flex-shrink: 0; border-radius: 8px; background: #dceaff; color: #1769e0; font-size: 21px; }
+.optionText { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.optionText strong { color: #182238; font-size: 14px; }
+.optionText small { color: #536478; font-size: 12px; line-height: 1.55; }
+.unavailable { cursor: not-allowed; background: #f6f7f9; border-color: #dfe6ef; }
+.unavailable .optionIcon { background: #e7ebf1; color: #64748b; }
+.badge { display: inline-block; align-self: flex-start; border-radius: 12px; padding: 4px 8px; background: #fff3d6; color: #925b00; font-size: 11px; font-weight: 600; line-height: 1.4; }
+.note { color: #64748b; font-size: 12px; line-height: 1.55; }
+.reviewNote { display: flex; flex-direction: column; gap: 5px; margin-top: 14px; border-radius: 8px; background: #edf5ff; padding: 12px; color: #245180; font-size: 13px; line-height: 1.5; }
+.options:disabled .option { cursor: not-allowed; }
+@media (max-width: 850px) { .options { grid-template-columns: 1fr; } }
+@media (prefers-reduced-motion: reduce) { .option { transition: none; } }

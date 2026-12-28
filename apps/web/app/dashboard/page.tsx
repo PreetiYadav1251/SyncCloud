@@ -5,6 +5,8 @@ import Link from "next/link";
 import Sidebar from "../components/Sidebar";
 import CloudProviderLabel from "../components/CloudProviderLabel";
 import styles from "./page.module.css";
+import FilePreviewDialog from "../components/FilePreviewDialog";
+import previewStyles from "../components/file-preview.module.css";
 
 import { authenticatedFetch } from "../../lib/api";
 type Account = { id: string; provider: string; account_email: string; account_name: string };
@@ -34,6 +36,7 @@ type Job = {
   started_at: string;
 };
 type FileResult = { accountId: string; revision: number; files: DriveFile[]; error: string };
+
 
 const providerName = (p: string) => p === "dropbox" ? "Dropbox" : p === "google_drive" ? "Google Drive" : p === "box" ? "Box" : p;
 const statusLabel = (s: string) => ({
@@ -86,6 +89,7 @@ export default function DashboardPage() {
   const [accountRefresh, setAccountRefresh] = useState(0);
   const [fileRefresh, setFileRefresh] = useState(0);
   const [fileResult, setFileResult] = useState<FileResult | null>(null);
+  const [previewId, setPreviewId] = useState<string | null>(null);
   const [currentFolder, setCurrentFolder] = useState<string | null>(null);
   const [folderHistory, setFolderHistory] = useState<{ id: string | null; name: string }[]>([{ id: null, name: "My Drive" }]);
 
@@ -154,6 +158,7 @@ export default function DashboardPage() {
   }, [overviewRefresh]);
 
   function reloadAccounts() {
+    setPreviewId(null);
     setAccountLoading(true);
     setAccountError("");
     setAccountRefresh(n => n + 1);
@@ -170,6 +175,7 @@ export default function DashboardPage() {
   }
 
   function chooseAccount(id: string) {
+    setPreviewId(null);
     setAccountId(id);
     setFileResult(null);
     setCurrentFolder(null);
@@ -180,6 +186,11 @@ export default function DashboardPage() {
   const loadingFiles = Boolean(accountId) && !currentResult;
   const files = currentResult?.files ?? [];
   const visibleFiles = files.filter(file => file.parent_file_id === currentFolder);
+  const previewFile = previewId ? files.find(file => file.id === previewId && !file.is_folder) : undefined;
+  function openPreview(id: string) {
+    setPreviewId(id);
+  }
+
   const migrationReady = !statsLoading && !statsError && migrationStats !== null;
   const statCards = [
     { title: "Linked cloud accounts", value: accountLoading || accountError ? "—" : metric(accounts.length), icon: "☁", color: "#1769e0" },
@@ -281,8 +292,8 @@ export default function DashboardPage() {
 
         <section className={styles.recent}>
           <div className={styles.sectionHeader}>
-            <div><h2>{account ? <CloudProviderLabel provider={account.provider} size={25}>{provider} Files</CloudProviderLabel> : "Cloud Files"}</h2><p className={styles.sectionDescription}>Browse your existing files and folders.</p></div>
-            <button type="button" className={styles.secondaryButton} onClick={() => setFileRefresh(n => n + 1)} disabled={loadingFiles || !accountId || accountLoading || !!accountError}>{loadingFiles ? "Loading…" : "↻ Refresh files"}</button>
+            <div><h2>{account ? <CloudProviderLabel provider={account.provider} size={25}>{provider} Files</CloudProviderLabel> : "Cloud Files"}</h2><p className={styles.sectionDescription}>Browse and view files in your connected cloud accounts.</p></div>
+            <button type="button" className={styles.secondaryButton} onClick={() => { setPreviewId(null); setFileRefresh(n => n + 1); }} disabled={loadingFiles || !accountId || accountLoading || !!accountError}>{loadingFiles ? "Loading…" : "↻ Refresh files"}</button>
           </div>
           <div className={styles.accountToolbar}>
             <label htmlFor="cloud-account">Account</label>
@@ -324,17 +335,24 @@ export default function DashboardPage() {
                       <tr key={file.id}>
                         <td><div className={styles.fileName}>
                           <span className={styles.fileIcon} aria-hidden="true">{getFileIcon(file)}</span>
-                          {file.is_folder ? <button type="button" className={styles.folderButton} onClick={() => openFolder(file)}>{file.file_name}</button> : <span>{file.file_name}</span>}
+                          {file.is_folder ? <button type="button" className={styles.folderButton} onClick={() => openFolder(file)}>{file.file_name}</button> : <button type="button" className={previewStyles.fileLink} onClick={() => openPreview(file.id)}>{file.file_name}</button>}
                         </div></td>
                         <td className={styles.fileType}>{file.is_folder ? "Folder" : file.mime_type}</td>
                         <td className={styles.fileSize}>{file.is_folder ? "—" : formatFileSize(file.file_size)}</td>
-                        <td>{!file.is_folder && file.web_url && /^https?:\/\//i.test(file.web_url) ? <a className={styles.openLink} href={file.web_url} target="_blank" rel="noopener noreferrer">Open ↗</a> : "—"}</td>
+                        <td>{!file.is_folder ? <button type="button" className={previewStyles.viewButton} onClick={() => openPreview(file.id)}>View</button> : "—"}</td>
                       </tr>
                     ))}</tbody>
                   </table>
                 </div>}
             </>}
         </section>
+        {previewFile && account && (
+          <FilePreviewDialog
+            key={`${account.id}:${previewFile.id}`}
+            target={{ accountId: account.id, fileId: previewFile.id, fileName: previewFile.file_name, providerName: provider, detail: [formatFileSize(previewFile.file_size), previewFile.mime_type].filter(Boolean).join(" · ") }}
+            onClose={() => setPreviewId(null)}
+          />
+        )}
       </main>
     </div>
   );
