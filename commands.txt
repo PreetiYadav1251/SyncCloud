@@ -10,7 +10,6 @@ docker compose build backend
 docker compose up -d --force-recreate backend
 docker compose ps
 
-
 http://localhost:3000/dashboard
 
 

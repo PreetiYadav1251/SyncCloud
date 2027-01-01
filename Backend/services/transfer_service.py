@@ -1,172 +1,3 @@
-
-# from uuid import UUID
-
-# from fastapi import HTTPException
-# from sqlalchemy import text
-
-# from database import engine
-
-
-# # =====================================================
-# # LIST USER TRANSFER JOBS
-# # =====================================================
-
-# def list_transfer_jobs(user_id: str):
-
-#     with engine.connect() as conn:
-
-#         jobs = conn.execute(
-#             text("""
-#                 SELECT
-#                     id,
-#                     source_account_id,
-#                     destination_account_id,
-#                     status,
-#                     transfer_mode,
-#                     duplicate_policy,
-#                     total_files,
-#                     transferred_files,
-#                     failed_files,
-#                     skipped_files,
-#                     total_bytes,
-#                     transferred_bytes,
-#                     started_at,
-#                     completed_at,
-#                     created_at,
-#                     updated_at,
-#                     error_message
-#                 FROM public.transfer_jobs
-#                 WHERE user_id = :user_id
-#                 ORDER BY created_at DESC
-#                 LIMIT 100
-#             """),
-#             {"user_id": user_id}
-#         ).mappings().all()
-
-#         return [dict(job) for job in jobs]
-
-
-# # =====================================================
-# # GET SINGLE TRANSFER JOB
-# # =====================================================
-
-# def get_transfer_job(job_id: UUID, user_id: str):
-
-#     with engine.connect() as conn:
-
-#         job = conn.execute(
-#             text("""
-#                 SELECT
-#                     id,
-#                     user_id,
-#                     source_account_id,
-#                     destination_account_id,
-#                     status,
-#                     transfer_mode,
-#                     duplicate_policy,
-#                     destination_folder_id,
-#                     total_files,
-#                     transferred_files,
-#                     failed_files,
-#                     skipped_files,
-#                     total_bytes,
-#                     transferred_bytes,
-#                     started_at,
-#                     completed_at,
-#                     created_at,
-#                     updated_at,
-#                     error_message,
-#                     pause_requested,
-#                     cancel_requested
-#                 FROM public.transfer_jobs
-#                 WHERE id = :job_id
-#                   AND user_id = :user_id
-#             """),
-#             {
-#                 "job_id": str(job_id),
-#                 "user_id": user_id,
-#             }
-#         ).mappings().first()
-
-#         if job is None:
-#             raise HTTPException(
-#                 status_code=404,
-#                 detail="Transfer job not found"
-#             )
-
-#         return dict(job)
-
-
-# # =====================================================
-# # GET TRANSFER ITEMS
-# # =====================================================
-
-# def get_transfer_items(
-#     job_id: UUID,
-#     user_id: str,
-#     limit: int = 100,
-#     offset: int = 0,
-# ):
-
-#     with engine.connect() as conn:
-
-#         job = conn.execute(
-#             text("""
-#                 SELECT id
-#                 FROM public.transfer_jobs
-#                 WHERE id = :job_id
-#                   AND user_id = :user_id
-#             """),
-#             {
-#                 "job_id": str(job_id),
-#                 "user_id": user_id,
-#             }
-#         ).first()
-
-#         if job is None:
-#             raise HTTPException(
-#                 status_code=404,
-#                 detail="Transfer job not found"
-#             )
-
-#         items = conn.execute(
-#             text("""
-#                 SELECT
-#                     ti.id,
-#                     ti.file_name,
-#                     ti.file_size,
-#                     ti.status,
-#                     ti.progress_percent,
-#                     ti.transferred_bytes,
-#                     ti.retry_count,
-#                     ti.relative_path,
-#                     ti.is_folder,
-#                     ti.error_message,
-#                     ti.started_at,
-#                     ti.completed_at
-#                 FROM public.transfer_items ti
-#                 JOIN public.transfer_jobs tj
-#                     ON tj.id = ti.transfer_job_id
-#                 WHERE ti.transfer_job_id = :job_id
-#                   AND tj.user_id = :user_id
-#                 ORDER BY ti.created_at, ti.id
-#                 LIMIT :limit
-#                 OFFSET :offset
-#             """),
-#             {
-#                 "job_id": str(job_id),
-#                 "user_id": user_id,
-#                 "limit": limit,
-#                 "offset": offset,
-#             }
-#         ).mappings().all()
-
-#         return [dict(item) for item in items]
-
-
-
-
-
 from uuid import UUID, uuid4
 
 from fastapi import HTTPException
@@ -532,27 +363,35 @@ def list_transfer_jobs(user_id):
         jobs = conn.execute(
             text("""
                 SELECT
-                    id,
-                    source_account_id,
-                    destination_account_id,
-                    status,
-                    transfer_mode,
-                    duplicate_policy,
-                    pause_reason,
-                    total_files,
-                    transferred_files,
-                    failed_files,
-                    skipped_files,
-                    total_bytes,
-                    transferred_bytes,
-                    started_at,
-                    completed_at,
-                    created_at,
-                    updated_at,
-                    error_message
-                FROM public.transfer_jobs
-                WHERE user_id = :user_id
-                ORDER BY created_at DESC
+                    tj.id,
+                    tj.source_account_id,
+                    tj.destination_account_id,
+                    sa.provider AS source_provider,
+                    da.provider AS destination_provider,
+                    tj.status,
+                    tj.transfer_mode,
+                    tj.duplicate_policy,
+                    tj.pause_reason,
+                    tj.total_files,
+                    tj.transferred_files,
+                    tj.failed_files,
+                    tj.skipped_files,
+                    tj.total_bytes,
+                    tj.transferred_bytes,
+                    tj.started_at,
+                    tj.completed_at,
+                    tj.created_at,
+                    tj.updated_at,
+                    tj.error_message
+                FROM public.transfer_jobs tj
+                LEFT JOIN public.cloud_accounts sa
+                    ON sa.id = tj.source_account_id
+                    AND sa.user_id = tj.user_id
+                LEFT JOIN public.cloud_accounts da
+                    ON da.id = tj.destination_account_id
+                    AND da.user_id = tj.user_id
+                WHERE tj.user_id = :user_id
+                ORDER BY tj.created_at DESC, tj.id DESC
                 LIMIT 100
             """),
             {"user_id": user_id}
@@ -572,31 +411,39 @@ def get_transfer_job(job_id: UUID, user_id):
         job = conn.execute(
             text("""
                 SELECT
-                    id,
-                    user_id,
-                    source_account_id,
-                    destination_account_id,
-                    status,
-                    transfer_mode,
-                    duplicate_policy,
-                    pause_reason,
-                    destination_folder_id,
-                    total_files,
-                    transferred_files,
-                    failed_files,
-                    skipped_files,
-                    total_bytes,
-                    transferred_bytes,
-                    started_at,
-                    completed_at,
-                    created_at,
-                    updated_at,
-                    error_message,
-                    pause_requested,
-                    cancel_requested
-                FROM public.transfer_jobs
-                WHERE id = :job_id
-                  AND user_id = :user_id
+                    tj.id,
+                    tj.user_id,
+                    tj.source_account_id,
+                    tj.destination_account_id,
+                    sa.provider AS source_provider,
+                    da.provider AS destination_provider,
+                    tj.status,
+                    tj.transfer_mode,
+                    tj.duplicate_policy,
+                    tj.pause_reason,
+                    tj.destination_folder_id,
+                    tj.total_files,
+                    tj.transferred_files,
+                    tj.failed_files,
+                    tj.skipped_files,
+                    tj.total_bytes,
+                    tj.transferred_bytes,
+                    tj.started_at,
+                    tj.completed_at,
+                    tj.created_at,
+                    tj.updated_at,
+                    tj.error_message,
+                    tj.pause_requested,
+                    tj.cancel_requested
+                FROM public.transfer_jobs tj
+                LEFT JOIN public.cloud_accounts sa
+                    ON sa.id = tj.source_account_id
+                    AND sa.user_id = tj.user_id
+                LEFT JOIN public.cloud_accounts da
+                    ON da.id = tj.destination_account_id
+                    AND da.user_id = tj.user_id
+                WHERE tj.id = :job_id
+                  AND tj.user_id = :user_id
             """),
             {
                 "job_id": job_id,
@@ -634,6 +481,9 @@ def get_transfer_items(
                     ti.id,
                     ti.source_file_id,
                     ti.file_name,
+                    ti.destination_provider_file_id,
+                    ti.verified_at,
+                    CASE WHEN ti.status = 'completed' THEN ti.checkpoint ->> 'file_name' END AS destination_file_name,
                     ti.file_size,
                     ti.status,
                     ti.progress_percent,

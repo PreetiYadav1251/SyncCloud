@@ -1,0 +1,18 @@
+.dialog { width: min(560px, calc(100% - 32px)); max-height: 85vh; overflow: auto; padding: 24px; border: 1px solid #cbd5e1; border-radius: 16px; background: #fff; color: #172033; box-shadow: 0 20px 60px #0003; }
+.dialog::backdrop { background: #0f172a99; }
+.dialog h2 { margin: 0 0 12px; font-size: 22px; }
+.dialog h3 { font-size: 15px; margin: 16px 0 8px; }
+.dialog p { margin: 10px 0; line-height: 1.5; }
+.file, .matches li { padding: 12px; border: 1px solid #e2e8f0; border-radius: 8px; overflow-wrap: anywhere; }
+.file small, .matches small { display: block; color: #475569; }
+.matches { list-style: none; padding: 0; display: grid; gap: 8px; max-height: 220px; overflow: auto; }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; margin-top: 20px; }
+.primary, .secondary { padding: 10px 14px; border-radius: 8px; font: inherit; cursor: pointer; border: 1px solid #94a3b8; }
+.primary { background: #2563eb; color: white; border-color: #2563eb; }
+.secondary { background: white; color: #172033; }
+.primary:disabled, .secondary:disabled { opacity: .5; cursor: not-allowed; }
+.error { color: #b91c1c; overflow-wrap: anywhere; }
+.notice { padding: 12px; border: 1px solid #94a3b8; border-radius: 8px; }
+
+.dialog { position: fixed; inset: 0; margin: auto; box-sizing: border-box; max-height: calc(100dvh - 32px); }
+@media (max-width: 480px) { .dialog { padding: 16px; } .actions button { width: 100%; } }

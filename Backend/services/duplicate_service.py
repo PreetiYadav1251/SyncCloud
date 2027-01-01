@@ -105,6 +105,7 @@ def pause_for_duplicate(
                   AND transfer_job_id = :job_id
                   AND status = 'pending'
                   AND duplicate_decision IS NULL
+                  AND checkpoint = '{}'::jsonb
                   AND transferred_bytes = 0
                   AND destination_provider_file_id IS NULL
                   AND destination_file_id IS NULL
@@ -314,7 +315,7 @@ def resume_after_decision(conn, job_id):
             UPDATE public.transfer_jobs
 
             SET
-                status = :status,
+                status = CAST(:status AS VARCHAR),
                 pause_reason = :pause_reason,
                 skipped_files = :skipped_files,
                 worker_id = NULL,
@@ -322,7 +323,7 @@ def resume_after_decision(conn, job_id):
                 lease_expires_at = NULL,
 
                 completed_at = CASE
-                    WHEN :status = 'completed'
+                    WHEN CAST(:status AS VARCHAR) = 'completed'
                     THEN NOW()
                     ELSE NULL
                 END,
@@ -414,6 +415,7 @@ def submit_duplicate_decision(
                     duplicate_decision,
                     duplicate_detected_at,
                     transferred_bytes,
+                    checkpoint,
                     destination_provider_file_id,
                     destination_file_id,
                     source_deleted_at
@@ -474,6 +476,7 @@ def submit_duplicate_decision(
             item["status"] != "pending"
             or item["duplicate_detected_at"] is None
             or not item["duplicate_matches"]
+            or item["checkpoint"] != {}
             or item["transferred_bytes"] != 0
             or item["destination_provider_file_id"] is not None
             or item["destination_file_id"] is not None

@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState, useRef } from "react";
+import DuplicateDecisionDialog from "../migration/DuplicateDecisionDialog";
 import Sidebar from "../components/Sidebar";
 import CloudProviderLabel from "../components/CloudProviderLabel";
 import styles from "./page.module.css";
@@ -39,7 +40,7 @@ type Metrics = { total: number | null; successful: number | null; failed: number
 const provider = (s: string) => s === "google_drive" ? "Google Drive" : s === "dropbox" ? "Dropbox" : s;
 const label = (s: string) => (({
   completed: "Completed", partial: "Partial success", failed: "Failed",
-  running: "Running / unconfirmed", interrupted: "Interrupted", success: "Success",
+  running: "Running / unconfirmed", pending: "Pending", paused: "Paused", skipped: "Skipped", cancelled: "Cancelled", transferring: "Transferring", interrupted: "Interrupted", success: "Success",
 } as Record<string, string>)[s] || s);
 const statusOptions = ["all", "completed", "partial", "failed", "running", "interrupted"];
 function knownNumber(value: unknown): number | null {
@@ -141,6 +142,116 @@ function downloadReport(detail: Detail, metrics: Metrics) {
   window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
+
+type PersistentJob = {
+  id: string; status: string; source_provider?: string; destination_provider?: string;
+  total_files: number; transferred_files: number; skipped_files: number;
+  failed_files: number; total_bytes: number; transferred_bytes: number;
+  created_at: string; started_at: string | null; completed_at: string | null;
+  pause_reason?: string | null; error_message?: string | null;
+};
+type PersistentItem = { id: string; file_name: string; status: string; transferred_bytes: number; error_message?: string | null };
+type PersistentLog = { id: string; level: string; message: string; created_at: string };
+
+function PersistentJobs() {
+  const [resolveJob, setResolveJob] = useState("");
+  const [jobs, setJobs] = useState<PersistentJob[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [selected, setSelected] = useState("");
+  const [items, setItems] = useState<PersistentItem[]>([]);
+  const [logs, setLogs] = useState<PersistentLog[]>([]);
+  const [detailError, setDetailError] = useState("");
+  const [detailLoading, setDetailLoading] = useState(false);
+  const [refresh, setRefresh] = useState(0);
+  const [filter, setFilter] = useState("all");
+  const [search, setSearch] = useState("");
+
+  useEffect(() => {
+    const c = new AbortController();
+    let timer: ReturnType<typeof setTimeout>;
+    async function poll() {
+      try {
+        const data = await get<{jobs: PersistentJob[]}>("/api/transfers", c.signal);
+        if (!Array.isArray(data.jobs)) throw new Error("Invalid transfer jobs response");
+        if (!c.signal.aborted) { setJobs(data.jobs); setError(""); }
+      } catch (e) { if (!c.signal.aborted) setError(errorText(e)); }
+      finally {
+        if (!c.signal.aborted) { setLoading(false); timer = setTimeout(poll, 5000); }
+      }
+    }
+    void poll();
+    return () => { c.abort(); clearTimeout(timer); };
+  }, [refresh]);
+
+  useEffect(() => {
+    if (!selected) return;
+    const c = new AbortController();
+    let timer: ReturnType<typeof setTimeout>;
+    const path = `/api/transfers/${encodeURIComponent(selected)}`;
+    async function poll() {
+      try {
+        const [a, b] = await Promise.all([
+          get<{items: PersistentItem[]}>(`${path}/items?limit=200`, c.signal),
+          get<{logs: PersistentLog[]}>(`${path}/logs?limit=200`, c.signal),
+        ]);
+        if (!Array.isArray(a.items) || !Array.isArray(b.logs)) throw new Error("Invalid transfer details response");
+        if (!c.signal.aborted) { setItems(a.items); setLogs(b.logs); setDetailError(""); }
+      } catch (e) { if (!c.signal.aborted) setDetailError(errorText(e)); }
+      finally { if (!c.signal.aborted) { setDetailLoading(false); timer = setTimeout(poll, 5000); } }
+    }
+    void poll();
+    return () => { c.abort(); clearTimeout(timer); };
+  }, [selected, refresh]);
+
+  const visible = jobs.filter(j => (filter === "all" || j.status === filter) &&
+    [j.id, j.source_provider, j.destination_provider].join(" ").toLowerCase().includes(search.trim().toLowerCase()));
+  const active = jobs.find(j => j.id === selected);
+  function openJob(id: string) {
+    setItems([]); setLogs([]); setDetailError(""); setDetailLoading(true); setSelected(id);
+  }
+  return <>
+    {resolveJob && <DuplicateDecisionDialog key={resolveJob} jobId={resolveJob} onClose={() => setResolveJob("")} onDecisionSaved={() => setRefresh(n => n + 1)} />}
+    <section className={styles.card}>
+      <div className={styles.sectionHeader}>
+        <div><h2>Persistent transfer jobs</h2><p>Saved background jobs · refreshes every 5 seconds</p></div>
+        <button type="button" className={styles.secondary} onClick={() => setRefresh(n => n + 1)}>↻ Refresh jobs</button>
+      </div>
+      {error && <p role="alert" className={styles.errorText}>Unable to refresh jobs: {error}. Displayed records may be outdated.</p>}
+      <div className={styles.resultGrid}>
+        {[["Total", jobs.length], ["Pending", jobs.filter(j => j.status === "pending").length], ["Running", jobs.filter(j => j.status === "running").length], ["Paused", jobs.filter(j => j.status === "paused").length], ["Completed", jobs.filter(j => j.status === "completed").length], ["Failed", jobs.filter(j => j.status === "failed").length]].map(([name, count]) => <div key={name}><span>{name}</span><strong>{loading || error ? "—" : count}</strong></div>)}
+      </div>
+      <div className={styles.filters}>
+        <input type="search" aria-label="Search persistent jobs" placeholder="Search job ID or provider…" value={search} onChange={e => setSearch(e.target.value)} />
+        <select aria-label="Filter persistent jobs" value={filter} onChange={e => setFilter(e.target.value)}>{["all", "pending", "running", "paused", "completed", "failed", "cancelled"].map(s => <option key={s} value={s}>{s === "all" ? "All statuses" : label(s)}</option>)}</select>
+      </div>
+      {loading ? <p role="status">Loading persistent jobs…</p> : !visible.length ? <p>{error ? "Jobs unavailable." : "No matching persistent jobs."}</p> : <div className={styles.tableWrapper} tabIndex={0} role="region" aria-label="Persistent jobs"><table className={styles.table}>
+        <thead><tr>{["Job ID", "Source", "Destination", "Status", "Copied", "Skipped", "Failed", "Transferred", "Created", "Details"].map(h => <th key={h} scope="col">{h}</th>)}</tr></thead>
+        <tbody>{visible.map(j => <tr key={j.id}>
+          <td title={j.id}>{j.id.slice(0,8)}</td>
+          <td>{j.source_provider ? <CloudProviderLabel provider={j.source_provider}>{provider(j.source_provider)}</CloudProviderLabel> : "—"}</td>
+          <td>{j.destination_provider ? <CloudProviderLabel provider={j.destination_provider}>{provider(j.destination_provider)}</CloudProviderLabel> : "—"}</td>
+          <td><span className={badgeClass(j.status)}>{label(j.status)}</span>{j.pause_reason === "duplicate_decision" && <p className={styles.subtext}>Waiting for duplicate decision</p>}</td>
+          <td>{displayNumber(j.transferred_files)} / {displayNumber(j.total_files)}</td><td>{displayNumber(j.skipped_files)}</td><td>{displayNumber(j.failed_files)}</td>
+          <td>{mib(j.transferred_bytes)} / {mib(j.total_bytes)}</td><td>{date(j.created_at)}</td>
+          <td>{j.status === "paused" && j.pause_reason === "duplicate_decision" && <button type="button" className={styles.primary} onClick={() => setResolveJob(j.id)}>Resolve duplicate</button>} <button type="button" className={styles.secondary} aria-expanded={selected === j.id} onClick={() => selected === j.id ? setSelected("") : openJob(j.id)}> {selected === j.id ? "Close" : "View →"}</button></td>
+        </tr>)}</tbody></table></div>}
+    </section>
+    {selected && <section className={styles.card} aria-label="Persistent job details">
+      <div className={styles.sectionHeader}><div><h2>Persistent job details</h2><p className={styles.fullId}>{selected}</p></div><button type="button" className={styles.secondary} onClick={() => setSelected("")}>Close ×</button></div>
+      {active && <><p>Status: {label(active.status)} · Completed: {date(active.completed_at)}</p>{active.error_message && <p role="alert">{active.error_message}</p>}</>}
+      {active?.status === "paused" && active.pause_reason === "duplicate_decision" && <button type="button" className={styles.primary} onClick={() => setResolveJob(active.id)}>Resolve duplicate</button>}
+      {detailError && <p role="alert">{detailError}</p>}
+      {detailLoading ? <p role="status">Loading details…</p> : <>
+        <h3 className={styles.fileHeading}>File results (up to 200)</h3>
+        <div className={styles.tableWrapper}><table className={styles.table}><thead><tr><th>File</th><th>Status</th><th>Bytes copied</th><th>Error</th></tr></thead><tbody>{items.map(i => <tr key={i.id}><td>{i.file_name}</td><td>{label(i.status)}</td><td>{displayNumber(i.transferred_bytes)}</td><td>{i.error_message || "—"}</td></tr>)}</tbody></table></div>
+        <h3 className={styles.fileHeading}>Transfer logs (up to 200)</h3>
+        <div className={styles.tableWrapper}><table className={styles.table}><thead><tr><th>Time</th><th>Level</th><th>Message</th></tr></thead><tbody>{logs.map((l,i) => <tr key={l.id || i}><td>{date(l.created_at)}</td><td>{l.level}</td><td>{l.message}</td></tr>)}</tbody></table></div>
+      </>}
+    </section>}
+  </>;
+}
+
 export default function MigrationHistoryPage() {
   const [jobs, setJobs] = useState<Job[]>([]);
   const [loading, setLoading] = useState(true);
@@ -237,6 +348,8 @@ export default function MigrationHistoryPage() {
           <div><h2>Your migration activity.</h2><p>View saved transfers, check their status and review individual file results.</p></div>
           <Link href="/migration" className={styles.bannerButton}>New migration →</Link>
         </section>
+
+        <PersistentJobs />
 
         {error && (
           <div className={styles.error} role="alert">
